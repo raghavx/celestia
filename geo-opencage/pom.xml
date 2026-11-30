@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.celestia</groupId>
+        <artifactId>celestia-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>geo-opencage</artifactId>
+    <name>Celestia Geo — OpenCage</name>
+    <description>OpenCage adapter implementing SPEC-007's Geocoder port: place name to ranked candidates over HTTP. The edge I/O that geo, being pure, may not hold (ADR-0013, Constitution II and IX).</description>
+
+    <dependencies>
+        <!-- The port, the value objects, the ranking and the normaliser. SPEC-007
+             FR-011 requires the HTTP binding to live outside geo; this module is it. -->
+        <dependency>
+            <groupId>com.celestia</groupId>
+            <artifactId>geo</artifactId>
+        </dependency>
+
+        <!-- RestClient and Jackson 3, exactly as channel-whatsapp's GraphApiClient
+             does it — this project's one existing provider adapter. Spring in an
+             adapter module is what the Technology Constraints permit ("only in the
+             agent module and the adapter modules"); what Constitution IX forbids is
+             a provider SDK or type reaching the domain, and there is none here: the
+             API is one GET returning JSON.
+
+             RestClient also earns its keep for FR-016e. HttpStatusCodeException and
+             ResourceAccessException are what let HTTP 402 (quota exhausted) be told
+             apart from a timeout, and both from an empty result — three outcomes the
+             flow must reply to differently. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- SPEC-017 T043: the adapter's own tier runs against a stub HTTP server,
+             so the parsing and the 402 / timeout / empty-result mappings are proved
+             without a key and without the network. -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
