@@ -4,6 +4,7 @@ import com.celestia.agent.persistence.CurrentEngineVersion;
 import com.celestia.agent.persistence.entity.ChartEntity;
 import com.celestia.agent.persistence.json.ChartCodec;
 import com.celestia.agent.persistence.repository.ChartRepository;
+import com.celestia.agent.persistence.repository.PredictionRepository;
 import com.celestia.core.chart.NatalChart;
 import com.celestia.core.chart.NatalChartFactory;
 import com.celestia.core.dasha.DashaTimeline;
@@ -38,20 +39,41 @@ public class ChartCacheService {
 
     private final BirthDataStore birthDataStore;
     private final ChartRepository chartRepo;
+    private final PredictionRepository predictionRepo;
     private final ChartCodec codec;
     private final CurrentEngineVersion currentEngineVersion;
     private final PositionProvider positionProvider;
     private final HouseProvider houseProvider;
 
     public ChartCacheService(BirthDataStore birthDataStore, ChartRepository chartRepo,
+            PredictionRepository predictionRepo,
             ChartCodec codec, CurrentEngineVersion currentEngineVersion,
             PositionProvider positionProvider, HouseProvider houseProvider) {
         this.birthDataStore = birthDataStore;
         this.chartRepo = chartRepo;
+        this.predictionRepo = predictionRepo;
         this.codec = codec;
         this.currentEngineVersion = currentEngineVersion;
         this.positionProvider = positionProvider;
         this.houseProvider = houseProvider;
+    }
+
+    /**
+     * Drops every cached chart and derived reading for this user (SPEC-017
+     * FR-026).
+     *
+     * <p>Called when a confirmed correction supersedes a birth detail.
+     * <b>Invalidate, never migrate</b>: recomputing on demand is simpler and safer
+     * than attempting to patch cached readings, and <em>a stale chart served after
+     * a corrected birth time is a wrong answer with a correct audit trail</em>.
+     *
+     * <p>{@code dasha_period} and {@code horary_query} follow the chart row by
+     * foreign key, as SPEC-008's schema arranged.
+     */
+    @Transactional
+    public void invalidate(long userId) {
+        predictionRepo.deleteByUserId(userId);
+        chartRepo.deleteByUserId(userId);
     }
 
     @Transactional

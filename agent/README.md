@@ -170,3 +170,65 @@ A result from the wrong tier is worse than no result.
 - **`maven.compiler.parameters=true` is load-bearing.** Spring AI binds `@Tool`
   arguments by parameter name; without the flag every tool argument arrives null
   and the tools fail silently.
+
+## SPEC-017: identity and onboarding
+
+### The amended reply path
+
+`GuardedReplyHandler` gained one step **before** entitlement:
+
+```
+0. onboarding?   state != ONBOARDED, or a correction from someone who is
+                 → its own hostile check, the self-harm signal, then the
+                   deterministic flow. No permit, no model, no chart,
+                   no turn record.
+1. entitlement   denied → NOT_OPEN_YET          (unchanged)
+2. non-text      → TEXT_ONLY                     (unchanged)
+3. turn permit   a turn begins here              (unchanged)
+4..9             pre-fetch, gate, pipeline, clamp, record (unchanged)
+```
+
+**Why step 0 precedes entitlement.** SPEC-012 FR-001 put entitlement "before
+anything else in the reply path", which was written when answering was the only
+thing a message could cause. Left literally in place, onboarding is unreachable:
+every stranger gets the not-open message instead of a first question. SPEC-017
+FR-034 amends it to *before anything that answers* — entitlement decides whether
+a question is answered, never whether a person may be known.
+
+**What bounds the new exposure**, since a sender who is not entitled can now
+reach code: no turn permit (FR-035), so no stranger can lock the owner out of a
+reading; no model call (FR-033); no chart before completion (FR-036); and one
+durable-cached place lookup per distinct place (FR-016d).
+
+### No model on this path
+
+Onboarding parses answers **deterministically** (FR-033). Constitution VI
+*permits and limits* a model's role in these flows but does not require one, so a
+deterministic parser complies with the constitution as written — while a model
+parser would first need Principle V's unqualified bullet and the two single-path
+ArchUnit rules amended, because it would be a third caller.
+
+A **third** ArchUnit rule (`DeterminismArchitectureTest.onboardingDoesNotReachTheModel`)
+forbids `com.celestia.agent.onboarding..` from even *depending* on
+`com.celestia.agent.llm..`, so reaching for structured-output parsing fails the
+build rather than the review. The rule has been shown to fail when violated
+(T069), which is the only way to know it works.
+
+### Configuration
+
+| Key | Default | Notes |
+|---|---|---|
+| `celestia.onboarding.max-place-candidates` | `5` | ≤ 9: the channel allows ten list rows and one is "none of these" |
+| `celestia.onboarding.max-age-years` | `120` | the oldest plausible birth date |
+| `celestia.geocoder.*` | see `geo-opencage/README.md` | **a blank key is legal and means unconfigured** |
+
+### Observability
+
+Onboarding is **counted, not recorded**: a turn begins at the permit and
+onboarding takes none, so inventing a second record type for something that is
+not a turn would be worse than counting it.
+
+| Metric | Tags | Meaning |
+|---|---|---|
+| `celestia.agent.onboarding` | `state` | one step, tagged by the state it reached; also `refused_hostile`, `not_text`, `fault` |
+| `celestia.agent.turned_away` | `reason` | unchanged from SPEC-012 |

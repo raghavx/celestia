@@ -4,6 +4,7 @@ import com.celestia.agent.persistence.entity.AppUserEntity;
 import com.celestia.agent.persistence.repository.AppUserRepository;
 import com.celestia.agent.persistence.repository.BirthDataRepository;
 import com.celestia.agent.persistence.repository.ChartRepository;
+import com.celestia.agent.persistence.repository.OnboardingDraftRepository;
 import com.celestia.agent.persistence.repository.OwnerTurnRecordRepository;
 import com.celestia.agent.persistence.repository.PredictionRepository;
 import java.nio.charset.StandardCharsets;
@@ -27,15 +28,18 @@ public class UserAccountService {
     private final ChartRepository charts;
     private final PredictionRepository predictions;
     private final OwnerTurnRecordRepository turnRecords;
+    private final OnboardingDraftRepository onboardingDrafts;
 
     public UserAccountService(AppUserRepository users, BirthDataRepository births,
             ChartRepository charts, PredictionRepository predictions,
-            OwnerTurnRecordRepository turnRecords) {
+            OwnerTurnRecordRepository turnRecords,
+            OnboardingDraftRepository onboardingDrafts) {
         this.users = users;
         this.births = births;
         this.charts = charts;
         this.predictions = predictions;
         this.turnRecords = turnRecords;
+        this.onboardingDrafts = onboardingDrafts;
     }
 
     /**
@@ -82,10 +86,24 @@ public class UserAccountService {
      * asked and the reply he received. It joins this list rather than opting out:
      * a deletion that leaves every question a user ever asked is not a deletion
      * (SPEC-012 FR-020a).
+     *
+     * <p>SPEC-017 added {@code onboarding_draft}, which holds a name, a birth date,
+     * a birth time and a place that were collected but never confirmed. It joins
+     * the list for the same reason, and the explicit delete is the mechanism —
+     * the foreign key's {@code ON DELETE CASCADE} is only a safety net
+     * (SPEC-017 FR-028). <b>A half-finished onboarding must be as deletable as a
+     * finished one.</b>
+     *
+     * <p>{@code geocode_cache} is deliberately <b>not</b> touched: its rows are
+     * place names and coordinates with no {@code user_id} and no link to a person —
+     * public geography, not personal data — so deleting them would remove nothing
+     * of this user's and would make the next person pay for the same lookup
+     * (ADR-0016's exemption for rows that are not personal data).
      */
     @Transactional
     public void forget(long userId) {
         AppUserEntity u = users.findById(userId).orElseThrow();
+        onboardingDrafts.deleteByUserId(userId);   // SPEC-017 FR-028
         turnRecords.deleteByUserId(userId);   // SPEC-012 FR-020a
         predictions.deleteByUserId(userId);
         charts.deleteByUserId(userId);   // dasha_period / horary_query cascade via FK
@@ -95,6 +113,10 @@ public class UserAccountService {
         u.setDisplayName(null);
         u.setWaId(null);
         u.setDeletedAt(Instant.now());
+        // SPEC-017 FR-028: the position must carry no residue of what was
+        // collected. A state machine remembering the shape of deleted data is
+        // still remembering it, so a forgotten user starts from NEW.
+        u.setOnboardingState("NEW");
         users.save(u);
     }
 
