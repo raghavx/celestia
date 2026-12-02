@@ -62,10 +62,31 @@ public final class InboundPayloadParser {
         String from = normaliseE164(node.path("from").asString());
         Instant timestamp = Instant.ofEpochSecond(node.path("timestamp").asLong(0));
         String type = node.path("type").asString("");
-        MessageContent content = "text".equals(type)
-                ? new MessageContent.TextContent(node.path("text").path("body").asString(""))
-                : new MessageContent.UnsupportedContent(type.isBlank() ? "unknown" : type);
+        MessageContent content = switch (type) {
+            case "text" -> new MessageContent.TextContent(node.path("text").path("body").asString(""));
+            // SPEC-017 FR-019: a tapped list row or button. Both shapes carry the
+            // id we sent, which is what a selection resolves against.
+            case "interactive" -> interactiveReply(node.path("interactive"));
+            default -> new MessageContent.UnsupportedContent(type.isBlank() ? "unknown" : type);
+        };
         return new InboundMessage(providerId, from, timestamp, content);
+    }
+
+    /**
+     * A {@code list_reply} or {@code button_reply}. An {@code interactive} message
+     * carrying neither is unsupported rather than a blank selection — guessing
+     * which row was meant is the one thing a selection must never do.
+     */
+    private static MessageContent interactiveReply(JsonNode interactive) {
+        JsonNode reply = interactive.path("list_reply");
+        if (reply.isMissingNode() || reply.isNull()) {
+            reply = interactive.path("button_reply");
+        }
+        String id = reply.path("id").asString("");
+        if (id.isBlank()) {
+            return new MessageContent.UnsupportedContent("interactive");
+        }
+        return new MessageContent.InteractiveReplyContent(id, reply.path("title").asString(""));
     }
 
     private static String normaliseE164(String phone) {

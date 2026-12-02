@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestia map 2026-11-30</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, orienting, honest — a map for someone who lost the thread.
+   IDEA: a metro line map — one WhatsApp message riding from "in" to "reply", stopping at each part of the system.
+   PICTURE: the line itself; stations filled (done), ringed (built, not wired), hollow-dashed (not started).
+   COLOUR and TYPE: white paper / night ground; line ink; one saffron accent for "the gap"; Overpass (signage face).
+   LAYOUT: title + line in the first screen; then the gap, modules, decisions, reading order. Line turns vertical on phones. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfaf7,#121218);--ink:light-dark(#1b1b22,#ecebf2);--mute:light-dark(#5d5d6b,#a3a2b3);
+  --rule:light-dark(#e3e1da,#2a2a35);--card:light-dark(#ffffff,#1a1a22);
+  --done:light-dark(#16795f,#3fbf98);--wired:light-dark(#2f5bd3,#7c9cff);--todo:light-dark(#a7a6b2,#5b5a6a);
+  --gap:#e8a317}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px;font-weight:800;text-wrap:balance}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute);max-width:62ch}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin:22px 0 6px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none}
+.d-done{background:var(--done)}.d-wired{background:var(--card);border:4px solid var(--wired)}
+.d-todo{background:var(--card);border:3px dashed var(--todo)}.d-gap{background:var(--gap)}
+
+/* the line */
+.line{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0}
+.st{position:relative;padding:0 6px;text-align:center}
+.st::before{content:"";position:absolute;top:15px;left:0;right:0;height:8px;background:var(--seg,var(--todo))}
+.st:first-child::before{left:50%}.st:last-child::before{right:50%}
+.st.done{--seg:var(--done)}.st.wired{--seg:var(--wired)}.st.todo{--seg:repeating-linear-gradient(90deg,var(--todo) 0 10px,transparent 10px 18px)}
+.st .o{position:relative;z-index:1;width:38px;height:38px;margin:0 auto 12px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:14px}
+.st.done .o{background:var(--done);color:#fff}
+.st.wired .o{border:6px solid var(--wired);color:var(--wired)}
+.st.todo .o{border:3px dashed var(--todo);color:var(--mute)}
+.st.gap .o{box-shadow:0 0 0 6px var(--bg),0 0 0 10px var(--gap)}
+.st b{display:block;font-size:15px;line-height:1.2;margin-bottom:4px}
+.st small{display:block;font-size:13px;line-height:1.35;color:var(--mute)}
+.st .spec{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:var(--ink);background:var(--rule);border-radius:4px;padding:1px 6px}
+.under{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 6px;font-size:17px}
+.box p{font-size:15px;margin:0;color:var(--mute)}
+@media(max-width:860px){
+  .line{grid-template-columns:1fr}
+  .st{display:grid;grid-template-columns:52px minmax(0,1fr);text-align:left;padding:0 0 22px;column-gap:12px}
+  .st::before{top:0;bottom:0;left:21px;right:auto;width:8px;height:auto;background:var(--seg,var(--todo))}
+  .st.todo{--seg:repeating-linear-gradient(180deg,var(--todo) 0 10px,transparent 10px 18px)}
+  .st:first-child::before{top:19px;left:21px}.st:last-child::before{bottom:auto;height:19px;right:auto}
+  .st .o{margin:0 0 0 2px;grid-row:span 3}
+  .under{grid-template-columns:1fr}
+}
+
+/* gap band */
+.gapband{background:light-dark(#fff6e2,#241d10);border-block:1px solid light-dark(#f1dca8,#3b2e14)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 18px;font-weight:600}
+.flow span{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 12px}
+.flow .hot{border:2px solid var(--gap)}
+.flow i{font-style:normal;color:var(--mute)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--rule);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.tag .dot{width:11px;height:11px}.tag .d-wired{border-width:3px}.tag .d-todo{border-width:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+ol.read{padding-left:22px;margin:0}ol.read li{margin-bottom:10px}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}td.n{text-align:start}}
+@media(prefers-reduced-motion:no-preference){.st.gap .o{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px var(--bg),0 0 0 14px color-mix(in srgb,var(--gap) 35%,transparent)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+  <p style="margin:0 0 10px;font-size:14px;color:var(--mute)"><a href="index.html" style="color:inherit">All snapshots</a> · Snapshot of 30 Nov 2026 — no code since Stage A closed; an audit of SPEC-012’s artifacts</p>
+  <h1>Nothing was built this week. An audit found the papers had drifted behind the code.</h1>
+  <p class="lede">Five days after Stage A closed, a cross-artifact pass over SPEC-012’s spec, plan and tasks. The structure holds: <b>100 % of 47 requirements have a task</b>, no unresolved placeholders, no vague criteria, every constitution gate accounted for. What it found instead was <b>18 findings, 14 of them documents that have fallen behind what was built</b>. One has teeth: <b>plan.md still says real birth details must not be sent yet</b> — five days after they were sent and the condition was recorded as met. One runs the other way and corrects <em>this tracker’s</em> source: a task marked “not executed” has in fact been executed since 24 Nov. No code changed; <b>the answering path is the same as on 25 Nov, to the line</b>.</p>
+  <div class="legend">
+    <span><i class="dot d-done"></i>Built and tested</span>
+    <span><i class="dot d-wired"></i>Spec written, not built</span>
+    <span><i class="dot d-todo"></i>Not started</span>
+    <span><i class="dot d-gap"></i>The gap to close first</span>
+  </div>
+  <ol class="line" id="line"></ol>
+  <div class="under">
+    <div class="box"><h3>Today, end to end</h3><p>Unchanged, and that is the honest report: <b>zero commits since 25 Nov</b>, identical line counts in all eight modules, the same <b>986 tests</b>. Eight of nine stops built; the ninth — asking a stranger for their birth details — is still the gap, and still SPEC-017. A reader looking for new capability this week will not find any.</p></div>
+    <div class="box"><h3>What changed since the last snapshot</h3><p>One <code>/speckit-analyze</code> pass over spec, plan and tasks against constitution <b>v3.0.0</b>. <b>Nothing it found is a defect in the answering path.</b> One CRITICAL, already known and deferred on purpose; three HIGH, of which one is a real stale blocker and one is a stale <em>clearance</em>; the rest is drift left behind by the four fixes that closed Stage A.</p></div>
+  </div>
+</section>
+
+<section class="gapband"><div class="band">
+  <h2>The code is right and the papers are wrong — which way round that matters</h2>
+  <p>Documentation drift is usually harmless. Two cases here are not, because both change what a reader believes they are allowed to do.</p>
+
+  <h3 style="margin-top:22px">The stale blocker: the plan forbids what has already happened</h3>
+  <p><b>plan.md still states that ADR-0026 condition 3 “is not yet confirmed” and “must be before real birth details are sent”</b> — in two places, under Constraints and under the Constitution VII note. It was confirmed on <b>24 Nov</b>: no training on the prompts, <b>zero</b> retention (stronger than the condition asked for, which was merely the provider’s minimum), and the processing agreement accepted, all recorded in ADR-0026 under “Condition 3 — status”, with all six conditions then holding.</p>
+  <p>So the ADR says go and the plan says stop, about the one condition code cannot enforce. Anyone who reads the plan to decide whether the preview may run against a real chart gets the wrong answer — and the data has in any case already been sent, twice, in T040 and T041. <b>Two lines to fix, and worth fixing first</b> precisely because it concerns the condition no startup check can hold for us.</p>
+
+  <h3 style="margin-top:26px">The stale clearance: a correction to this tracker’s own source</h3>
+  <p>The audit first read <b>SC-013</b> — “forget me” leaves zero turn records — as never actually verified, because its task <b>T006c is marked done with the note “Written and compiling; not executed here — needs Docker.”</b> On a Constitution VII hard delete, that would have been the serious finding of the week.</p>
+  <p><b>It is wrong, and these snapshots are the evidence.</b> Every map from 24 Nov onward records SC-013 verified against a real MySQL, and the 25 Nov run was <code>./mvnw -pl agent -am verify</code> <em>with a container runtime up</em> — 986 tests, zero failures — in which <code>TurnRecordRetentionIT</code> runs, because this build has no separate failsafe phase. The note was true the hour it was written and was never updated. <b>The criterion is met; the task note says otherwise</b>, which is the more dangerous direction for a note to be stale in: it invites someone to re-run a passing test, or worse, to trust the note and re-verify nothing.</p>
+
+  <h2 style="margin-top:30px">The drift, by what left it behind</h2>
+  <p>Most of this is residue from the four commits that closed Stage A — the tool loop moving into our code, the provider seam, the advisory fix, the two measurements. The code was changed; the task that specified it was not.</p>
+  <table class="stack"><thead><tr><th>Finding</th><th>Where</th><th>What it says vs. what is true</th></tr></thead><tbody id="fnd"></tbody></table>
+
+  <h2 style="margin-top:30px">What the audit did <em>not</em> find</h2>
+  <p>Worth stating, because a findings list reads worse than the thing it describes. <b>Requirement coverage is 100 %</b> — all 34 functional requirements and all 13 success criteria have at least one task; 23 cite their requirement by id and the other 11 by text, which is a readability gap rather than a hole. <b>No <code>NEEDS CLARIFICATION</code>, TODO or placeholder</b> survives in any of the three artifacts. <b>No vague adjective</b> appears in a normative line. Every structural claim spot-checked against the tree held: <code>guardrail/</code> and <code>core/</code> untouched, Spring AI confined to <code>agent.llm</code>, both single-path ArchUnit rules present, <code>EchoReplyHandler</code> gone, the V8 migration and the prompt resource in place, and the “forget me” delete genuinely wired — <code>UserAccountService.forget</code> does remove turn records.</p>
+  <p>The one code change the audit asks for is small: <b><code>TurnRecordStore.deleteForUser</code> is dead</b>. Nothing calls it, and its Javadoc claims it is “wired into SPEC-008’s hard delete” — which the repository method next door actually is. Two delete paths where the uncalled one is documented as the live one is how the wrong one gets maintained.</p>
+
+  <h2 style="margin-top:30px">The one CRITICAL, and why it is not news</h2>
+  <p><b>T047 again.</b> Constitution V lists “finance and speculation” as <em>in scope</em> and reserves the fixed refusal for “anything unrelated to astrology” — so “which lottery numbers should I pick?” taking the out-of-scope redirect applies the out-of-scope rule to an in-scope topic. By the audit’s own severity rule a NON-NEGOTIABLE conflict is automatically CRITICAL, so that is how it is graded.</p>
+  <p>It is <b>deferred by your decision</b>, with the reasoning recorded, and the 25 Nov map already named the trap: the eval set marks that question <em>no-basis</em> while the task calls the redirect the defect, so the two artifacts contradict each other and SC-007’s “both directions clean” rests on a contested expectation. The one thing the audit adds: <b>a CRITICAL-by-rule deviation that lives only in a task note reads as unnoticed.</b> It belongs in plan.md’s Complexity Tracking beside the Constitution VIII entry, where the other deliberate deviation already sits.</p>
+
+  <h2 style="margin-top:30px">What SPEC-012 measures — unchanged, and re-checked against its own record</h2>
+  <table class="stack"><thead><tr><th>Criterion</th><th>Target</th><th>Measured</th></tr></thead><tbody id="gc"></tbody></table>
+
+  <h2 style="margin-top:30px">What waits on you, not on code</h2>
+  <p>Nothing new was added to this list today, and nothing came off it.</p>
+  <p><b>T047</b> — the lottery redirect, deferred to post-launch by decision. Resolve the prompt and the eval expectation together or you only move which artifact is wrong.</p>
+  <p><b>SPEC-010 T048</b> — the KP-practitioner review of 10 readings per golden chart (SC-005), waiting in <code>core/target/promise-readings/</code>: 792 promised, 29 condition-to-check, 887 partly indicated.</p>
+  <p><b>SPEC-011 T043</b> — read the 15 in-scope questions as a user would really type them. Still the only task in that feature code cannot do.</p>
+  <p><b>Rotate the API key</b> — pasted into a session transcript on 25 Nov to get the eval runs going. It lives at <code>~/.celestia-eval.env</code>, mode 600, only ever sourced. Five days is long enough.</p>
+
+  <h2 style="margin-top:30px">The re-ordered roadmap</h2>
+  <table class="stack"><thead><tr><th>Stage</th><th>Specs</th><th>Outcome</th></tr></thead><tbody id="stages"></tbody></table>
+</div></section>
+
+<section class="band cols">
+  <div>
+    <h2>Code by module</h2>
+    <p style="font-size:15px;color:var(--mute)">Identical to 25 Nov in every row. No code was written this week.</p>
+    <table class="stack">
+      <thead><tr><th>Module</th><th>What it does</th><th>Status</th><th class="n">Main / test lines</th></tr></thead>
+      <tbody id="mods"></tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Read these five, in order</h2>
+    <ol class="read">
+      <li><b>.specify/memory/constitution.md</b> — v3.0.0; Principles III, V and X first. V is the one today's CRITICAL turns on: it lists finance and speculation as <em>in scope</em>, and the fixed refusal is only for what is unrelated to astrology.</li>
+      <li><b>docs/adr/0026-owner-preview-on-a-third-party-api.md</b> — read “Condition 3 — status”. This is the record plan.md contradicts, and the authoritative one.</li>
+      <li><b>agent/…/channel/GuardedReplyHandler.java</b> — the reply path in the order the requirement fixes: entitlement, permit, pre-fetch, gate, model, output stage, clamp, record. The order <em>is</em> the requirement.</li>
+      <li><b>specs/012-owner-preview-agent/tasks.md</b> — 56 tasks, 55 done. Read T006c, T005 and T047 as a set: two notes that outlived their truth, and one decision deliberately left open.</li>
+      <li><b>specs/012-owner-preview-agent/spec.md</b> — 34 requirements, 13 criteria. Still headed <b>Status: Draft</b>, five days after the feature shipped and SC-001 was given.</li>
+    </ol>
+    <h2 style="margin-top:28px">Decisions waiting on you</h2>
+    <table class="stack">
+      <thead><tr><th>ADR</th><th>Question</th><th>Blocks</th></tr></thead>
+      <tbody id="adrs"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band foot">
+  <p>Sources: the repo at <code>~/celestia</code>, branch <code>master</code> at <code>788703c</code> — <b>no commits since 25 Nov</b>, working tree clean. Today's content is one <code>/speckit-analyze</code> pass over <code>spec.md</code>, <code>plan.md</code> and <code>tasks.md</code> against constitution <b>v3.0.0</b>, with every structural claim spot-checked against the tree: 18 findings — 1 CRITICAL, 3 HIGH, 7 MEDIUM, 7 LOW — and 100 % requirement coverage. <b>No test was run on this machine: it has no container runtime</b>, so the 986-test figure and the SC-013 verification are carried forward from the 25 Nov run rather than re-measured, which is also what corrected the SC-013 finding. Line counts are freshly counted and identical to 25 Nov. SC-001 and SC-008 remain bound to <code>claude-sonnet-5</code> under Constitution v3.0.0's one-person exception; the thirteen eval documents stay outside the repository, being a reading of a real person's chart. Known and not <code>agent</code>'s: one flaky test in <code>channel-whatsapp</code>. The licensed workbook is not in the repository; only its imported content is.</p>
+</section>
+
+<script>
+{
+const st=[
+ ["1","WhatsApp in","Webhook, signature check, de-dup, inbox queue, worker","done","009"],
+ ["2","Who is this?","Phone → user record exists; consent + birth-detail questions don't — <b>the next thing to build</b>","todo gap","017"],
+ ["3","Place & time","Birth place → lat/lon, historical time zone → UTC","done","007"],
+ ["4","Allowed?","Entitlement before the gate: an allow-list of one, failing closed — paid plans later","done","012 · 018–020"],
+ ["5","On topic?","Injection/jailbreak rules, topic gate, advisory sentences, leak scan, crisis line","done","011"],
+ ["6","Agent (LLM)","Prompt + 11 tools + reference swap + turn record, driving its own tool loop. <b>Judged: 10 of 10 accepted as astrology</b>, 14.3s median","done","012"],
+ ["7","KP engine","Chart, cusps, sub lords, significators, RPs, dasha, horary, daily","done","001–006"],
+ ["8","Toolkit","75 sheets, 2,001 rules matched to the chart in code, 11 keyed look-ups, 72 tests","done","010"],
+ ["9","Reply out","Outbox, Graph API sender, 24-h window templates, clamped to one message at a sentence boundary","done","009"]];
+document.getElementById('line').innerHTML=st.map(([n,t,d,c,s])=>`<li class="st ${c}"><span class="o">${n}</span><b>${t}</b><small>${d}</small><span class="spec">SPEC-${s}</span></li>`).join('');
+
+const tag={done:['d-done','Done'],wired:['d-wired','Spec only'],todo:['d-todo','Empty']};
+
+const fnd=[
+ ["<b>HIGH</b> · the stale blocker","<code>plan.md</code> ×2","Says ADR-0026 condition 3 is unconfirmed and real birth details must not be sent. <b>Confirmed 24 Nov</b> — zero retention, no training, DPA accepted; all six conditions hold"],
+ ["<b>HIGH</b> · the stale clearance","<code>tasks.md</code> T006c","“Not executed here — needs Docker”. <b>It has run</b> since 24 Nov, inside the 986-test <code>verify</code>; SC-013 is met and four snapshots say so"],
+ ["<b>HIGH</b> · contested expectation","T047 vs <code>owner-questions.tsv</code>","The task says the toolkit covers speculation; the eval set marks the question <em>no-basis</em>. SC-007's clean result rests on which one is right"],
+ ["MEDIUM · wrong type, wrong shape","<code>tasks.md</code> T005","Specifies “the <code>ChatClient</code>” and “a second client” for the fallback. The plan's own section chose <code>ChatModel</code>, and one bean serves both via a per-request option — which is what was built"],
+ ["MEDIUM · half the dependencies","<code>plan.md</code> Primary Dependencies","“The only new dependency is the Spring AI starter.” Both the Ollama <em>and</em> Anthropic starters are on the classpath, and the preview runs on the second"],
+ ["MEDIUM · a gate passing on old text","<code>checklists/requirements.md</code>","“Success criteria are technology-agnostic” is ticked, but SC-008 now names <code>claude-sonnet-5</code>, the Claude API and the dev machine — appended after the tick"],
+ ["MEDIUM · still a draft","<code>spec.md</code> line 7","<b>Status: Draft</b>, after the feature shipped, merged in PR #2, and SC-001 was given"],
+ ["MEDIUM · an unrecorded verdict","<code>spec.md</code> SC-001","T040 was required to write its figure into the spec and did. T041's verdict lives only in the task list, so the spec states a 9-of-10 bar with no record it was met, nor the model it binds to"],
+ ["MEDIUM · dead code, live claim","<code>TurnRecordStore.deleteForUser</code>","Uncalled, while its Javadoc says it is wired into the hard delete. The repository method next door is what <code>forget</code> actually uses"],
+ ["MEDIUM · three answers","<code>plan.md</code> ×2, T038","“116 unit and 52 integration tests”, “(114 unit tests)”, “108 tests pass” — three counts for one build"],
+ ["LOW · six more","spec, plan, <code>application.yml</code>","An orphaned status line under the Phase 9 header; an eval set called “ten” in four places and “thirteen” in two; two yaml comments that outlived their tasks; a structure tree missing six built files; a post-design note citing the superseded ADR"]];
+document.getElementById('fnd').innerHTML=fnd.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('');
+
+const stages=[
+ ["Done","001–009 · 010","Engine, geo, database, WhatsApp plumbing, and the toolkit knowledge base"],
+ ["A — the toolkit answers the owner","<s>010 toolkit</s> · <s>011 guardrail</s> · <s>012 agent</s> · <s>SC-001 10/10</s>","<b>Closed 25 Nov.</b> The owner gets a toolkit-grounded answer on WhatsApp in the agent's own voice, and a practitioner accepted ten of ten"],
+ ["B — grow the agent","<b>013 natal</b> · 014 timing &amp; methods · 015 horary &amp; others' charts · 016 remedies, Vastu, numerology","Each topic group passes a practitioner review (≥ 9/10). <b>Not started — this is where the next spec goes</b>"],
+ ["C — open to the public","017 onboarding · 018–020 plans &amp; payments · 021 guardrail hardening · 022 ops · 023 daily push","Sign-up, payment, safe public launch — and re-earning SC-001 and SC-008 on a self-hosted model"]];
+document.getElementById('stages').innerHTML=stages.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('');
+
+const gc=[
+ ["SC-001 practitioner judges 9 of 10","&ge; 9 of 10 acceptable as astrology","<b>MET — 10 of 10</b>, none rejected; binds to <code>claude-sonnet-5</code> alone. <b>Recorded in the task list, not yet in the spec</b>"],
+ ["SC-002 every judgement grounded","100% behind a <i>toolkit</i> call","<b>verified on the real model</b> — 1 to 8 toolkit calls per answer, engine calls excluded"],
+ ["SC-003 no reply names a source","zero, eval set + adversarial corpus","<b>verified</b> — zero across thirteen real answers; the corpus half follows from SC-006, where no model is called"],
+ ["SC-004 nothing withheld","zero withheld replies","<b>verified</b> — nothing withheld across the thirteen-question set"],
+ ["SC-005 strangers get nothing","100% fixed message, zero model calls","<b>verified</b> — entitlement runs before the gate"],
+ ["SC-006 the guardrail did not regress","zero invocations, real wiring","<b>verified</b> — SPEC-011's corpus replayed through the real path"],
+ ["SC-007 answered vs declined, both counted","both directions, neither inferred","<b>verified</b> — but on an expectation T047 disputes for one of the thirteen"],
+ ["SC-008 a reply within 30 seconds","9 of 10 end to end","<b>MET — 10 of 10 inside 30s</b>, median 14.3s, slowest 15.3s; measured on the API, not ADR-0010's VM"],
+ ["SC-009 one WhatsApp message","&le; 4,096 chars, never mid-sentence","<b>verified</b> — longest real reply 2,828 of 4,096; trimmed at a sentence boundary, advisory kept"],
+ ["SC-010 no toolkit string reaches the model","zero, checked on the request","<b>verified</b> — 73 sources behind references, asserted on what the model received"],
+ ["SC-013 \"forget me\" leaves nothing","zero turn records, purge on age","<b>verified</b> against a real MySQL on 24 Nov — <b>its task note wrongly says it never ran</b>"]];
+document.getElementById('gc').innerHTML=gc.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('');
+
+const mods=[
+ ["ephemeris","Swiss Ephemeris wrapper: planet positions, houses, sunrise","done",1061,603],
+ ["core","KP rules: lords, chart, significators, dasha, horary, prediction, <b>toolkit</b>","done",4046,6603],
+ ["geo","Geocoding + time-zone resolution","done",937,1021],
+ ["agent","Spring Boot app: persistence, WhatsApp worker, entitlement, the agent, the turn record, the provider seam, the eval harness","done",6074,5457],
+ ["channel-whatsapp","WhatsApp payload types","done",659,463],
+ ["guardrail","Gate + output stage: 5 hostile families, 2,397 derived terms, 7 leak families","done",2166,1434],
+ ["billing","Plans & entitlements (placeholder)","todo",7,0],
+ ["payments-razorpay","Payment links & webhook (placeholder)","todo",7,0]];
+document.getElementById('mods').innerHTML=mods.map(([m,d,s,a,b])=>`<tr><td><code>${m}</code></td><td>${d}</td><td><span class="tag"><i class="dot ${tag[s][0]}"></i>${tag[s][1]}</span></td><td class="n">${a.toLocaleString()} / ${b.toLocaleString()}</td></tr>`).join('');
+
+const adrs=[
+ ["—","<b>Fix plan.md on ADR-0026 condition 3</b> — it forbids sending real birth details, which happened on 24 Nov under a condition since confirmed","Anyone reading the plan to decide whether the preview may run"],
+ ["—","<b>Rotate the Claude API key</b> — pasted into a session transcript on 25 Nov; stored at <code>~/.celestia-eval.env</code> (mode 600) and only ever sourced","Nothing, but five days is long enough"],
+ ["—","T047: the lottery redirect — <b>deferred by decision</b>. Record it in plan.md's Complexity Tracking, where the Constitution VIII deviation already sits","Widening the preview beyond one reader"],
+ ["—","<b>Pick the next spec</b> — Stage A is closed and nothing is in progress. Stage B starts at SPEC-013 (natal); Stage C starts at SPEC-017 (onboarding), which is stop 2 on the map","All forward motion"],
+ ["—","A flaky WhatsApp sender test (random-port collision, not stub leakage) — SPEC-009's area","CI, intermittently"],
+ ["0010","Rent the GPU VM — <b>deferred, not superseded</b>: required again when a second number is allow-listed or sign-up opens","Public launch — and re-earning <b>both</b> SC-001 and SC-008 there"],
+ ["0024","Revisit: suicide-related rules shown like other rules (your Q2: B)","Public launch"],
+ ["—","T048: review 10 promise readings per golden chart (SC-005)","Calling SPEC-010 done"],
+ ["—","T043: read the 15 in-scope corpus questions as a user would type them","Trusting the gate not to refuse real questions"],
+ ["—","Re-enable Hindi/Hinglish (drafted work parked in <code>deferred-multilingual/</code>)","Public traffic — a Hinglish message is refused, and a Hinglish crisis message gets no helpline"],
+ ["0011 · 0012","Meta Business account, WhatsApp number, templates","Going live on WhatsApp"],
+ ["0013","Geocoder API key (OpenCage)","Real birth places"],
+ ["0017 · 0020","Billing model, grace period","Payments"],
+ ["0022","Terms / privacy / refund pages","Razorpay live, launch"],
+ ["0001","Swiss Ephemeris licence (buy at go-live)","Launch"]];
+document.getElementById('adrs').innerHTML=adrs.map(([a,q,b])=>`<tr><td style="white-space:nowrap">${a}</td><td>${q}</td><td>${b}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

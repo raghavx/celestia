@@ -9,12 +9,16 @@ import com.celestia.agent.llm.ToolNames;
 import com.celestia.agent.llm.TurnContext;
 import com.celestia.agent.llm.TurnDetail;
 import com.celestia.agent.llm.TurnScope;
+import com.celestia.agent.onboarding.OnboardingFlow;
+import com.celestia.agent.onboarding.OnboardingInput;
+import com.celestia.agent.onboarding.OnboardingStep;
 import com.celestia.agent.persistence.store.AppUserRef;
 import com.celestia.agent.persistence.store.BirthDataStore;
 import com.celestia.agent.persistence.store.ChartCacheService;
 import com.celestia.agent.persistence.store.NatalChartBundle;
 import com.celestia.agent.persistence.store.TurnRecordStore;
 import com.celestia.channel.whatsapp.InboundMessage;
+import com.celestia.channel.whatsapp.MessageContent.InteractiveReplyContent;
 import com.celestia.channel.whatsapp.MessageContent.TextContent;
 import com.celestia.channel.whatsapp.OutboundMessage;
 import com.celestia.channel.whatsapp.OutboundMessage.TextMessage;
@@ -44,6 +48,9 @@ import org.springframework.stereotype.Component;
  * (data-model.md "Order of operations"):
  *
  * <pre>
+ * 0. onboarding?    → not ONBOARDED → the deterministic flow, then return.
+ *                     Its own hostile check first; no permit, no model, no chart,
+ *                     no turn record (SPEC-017 FR-032, FR-034, FR-035, FR-036).
  * 1. entitlement    → denied? fixed message. No permit, no gate, no chart, no model.
  * 2. non-text       → fixed message. No permit taken: a "text only" reply must not
  *                     consume the one the owner is waiting for.
@@ -56,6 +63,21 @@ import org.springframework.stereotype.Component;
  * 8. turn record    → written whatever happened from step 3 on, faults included
  * 9. release permit → in a finally, or one fault locks the product permanently
  * </pre>
+ *
+ * <p><b>Why step 0 precedes entitlement, and why that is not a weakening of
+ * SPEC-012 FR-001.</b> That requirement put the entitlement check "before anything
+ * else in the reply path", and it was written when answering was the only thing a
+ * message could cause. Left literally in place, onboarding would be unreachable by
+ * construction: every stranger would receive {@code NOT_OPEN_YET} instead of a
+ * first question. SPEC-017 FR-034 amends it to <b>before anything that answers</b>
+ * — entitlement decides whether a question is answered, never whether a person may
+ * be known. The answering path, steps 1 to 9, is unchanged.
+ *
+ * <p><b>What bounds the new exposure.</b> A sender who is not entitled can now
+ * reach code, so the cost is capped by requirement rather than by hope: no turn
+ * permit (FR-035), so no stranger can lock the owner out; no model call (FR-033);
+ * no chart before completion (FR-036); and one durable-cached place lookup per
+ * distinct place (FR-016d), so cost grows with places rather than with senders.
  *
  * <p><b>Why the permit sits at 3.</b> After entitlement, so a sender who may not
  * be answered cannot take the only permit and lock the owner out — a
@@ -79,6 +101,7 @@ public class GuardedReplyHandler implements ReplyHandler {
     private static final String COUNTER = "celestia.agent.turned_away";
 
     private final EntitlementService entitlement;
+    private final OnboardingFlow onboarding;
     private final Semaphore turnPermit;
     private final ChartCacheService charts;
     private final BirthDataStore births;
@@ -92,10 +115,12 @@ public class GuardedReplyHandler implements ReplyHandler {
     private final Counter noEntitlement;
     private final Counter notText;
     private final Counter noPermit;
+    private final MeterRegistry meters;
 
     @SuppressWarnings("java:S107") // the order of operations needs every one of these
     public GuardedReplyHandler(
             EntitlementService entitlement,
+            OnboardingFlow onboarding,
             Semaphore turnPermit,
             ChartCacheService charts,
             BirthDataStore births,
@@ -107,6 +132,7 @@ public class GuardedReplyHandler implements ReplyHandler {
             Clock clock,
             MeterRegistry meters) {
         this.entitlement = entitlement;
+        this.onboarding = onboarding;
         this.turnPermit = turnPermit;
         this.charts = charts;
         this.births = births;
@@ -119,14 +145,22 @@ public class GuardedReplyHandler implements ReplyHandler {
         this.noEntitlement = Counter.builder(COUNTER).tag("reason", "no_entitlement").register(meters);
         this.notText = Counter.builder(COUNTER).tag("reason", "not_text").register(meters);
         this.noPermit = Counter.builder(COUNTER).tag("reason", "no_permit").register(meters);
+        this.meters = meters;
     }
 
     @Override
     public OutboundMessage reply(AppUserRef user, InboundMessage inbound) {
         String to = inbound.fromE164();
 
-        // 1. Entitlement, before anything else. Work done for someone not entitled
-        //    to it is work that should not have been done.
+        // 0. Onboarding, before entitlement (SPEC-017 FR-034). A sender nobody has
+        //    met yet cannot be turned away for lack of entitlement, or they could
+        //    never be met. Nothing here answers anything.
+        if (onboarding.applies(user, asOnboardingInput(inbound))) {
+            return onboard(user, inbound, to);
+        }
+
+        // 1. Entitlement, before anything that answers. Work done for someone not
+        //    entitled to it is work that should not have been done.
         EntitlementDecision decision = entitlement.check(to);
         if (!decision.allowed()) {
             noEntitlement.increment();
@@ -153,6 +187,82 @@ public class GuardedReplyHandler implements ReplyHandler {
             // In a finally, or one fault locks the product permanently.
             turnPermit.release();
         }
+    }
+
+    /**
+     * One step of onboarding (SPEC-017 FR-034). <b>No permit, no model, no chart,
+     * no turn record</b> — this is not a turn, so there is nothing to record
+     * (SPEC-012 FR-010c). Steps are counted instead.
+     *
+     * <p><b>The hostile check runs first</b> (FR-032). Only
+     * {@code REFUSED_HOSTILE} acts, which covers injection, jailbreak <em>and</em>
+     * oversize — {@code Gate} maps the length bound to {@code hostile(...)}. The
+     * topic verdicts are deliberately <b>not</b> consulted: {@code OFF_TOPIC} and
+     * {@code UNMATCHED} would refuse "Pune" and "12 aug 1990", which is every
+     * onboarding answer ever typed (FR-033, research §4). A refusal still goes
+     * through the pipeline so the output stage decorates it, which is also what
+     * carries the support line to a hostile message written in crisis.
+     */
+    private OutboundMessage onboard(AppUserRef user, InboundMessage inbound, String to) {
+        OnboardingInput input;
+        if (inbound.content() instanceof TextContent text) {
+            GateRequest request = new GateRequest(text.body(), to);
+            GateDecision gate = pipeline.gate(request);
+            if (gate.outcome() == GateDecision.Outcome.REFUSED_HOSTILE) {
+                countOnboarding("refused_hostile");
+                log.info("onboarding message refused as hostile ({})", gate.reason());
+                // Through the pipeline, so the output stage still decorates it and
+                // the answerer is never consulted (the gate refused first).
+                OutputResult refused = pipeline.handle(request, Answerer.AnswerContext.of(to), answerer);
+                return new TextMessage(to, refused.text());
+            }
+            input = OnboardingInput.text(text.body());
+        } else if (inbound.content() instanceof InteractiveReplyContent reply) {
+            // A tapped row is an answer, not unsupported content (FR-019).
+            input = OnboardingInput.selection(reply.id());
+        } else {
+            countOnboarding("not_text");
+            return new TextMessage(to, AgentMessages.TEXT_ONLY);
+        }
+
+        try {
+            OnboardingStep step = onboarding.advance(user, input, pipeline.selfHarm(textOrEmpty(inbound)));
+            countOnboarding(step.after().name().toLowerCase(java.util.Locale.ROOT));
+            return step.reply();
+        } catch (RuntimeException unexpected) {
+            // The flow does not throw for bad input — a re-ask is a value — so
+            // anything here is a bug. The user still gets a reply, and their draft
+            // is untouched because nothing was written.
+            log.error("unexpected failure in the onboarding flow", unexpected);
+            countOnboarding("fault");
+            return new TextMessage(to, com.celestia.agent.onboarding.OnboardingMessages.SOMETHING_WENT_WRONG);
+        }
+    }
+
+    /**
+     * The message as the flow needs to see it. Non-text content that is not a
+     * selection becomes empty text, which {@code applies} reads as "not mine".
+     */
+    private static OnboardingInput asOnboardingInput(InboundMessage inbound) {
+        return switch (inbound.content()) {
+            case TextContent t -> OnboardingInput.text(t.body());
+            case InteractiveReplyContent r -> OnboardingInput.selection(r.id());
+            default -> OnboardingInput.text("");
+        };
+    }
+
+    /** The sender's own words, for the self-harm derivation. Empty for a tapped row. */
+    private static String textOrEmpty(InboundMessage inbound) {
+        return inbound.content() instanceof TextContent text ? text.body() : "";
+    }
+
+    /**
+     * Onboarding is observable by counting, not by a turn record: a turn begins at
+     * the permit and onboarding takes none, so inventing a second record type for
+     * something that is not a turn would be worse than counting it.
+     */
+    private void countOnboarding(String state) {
+        Counter.builder("celestia.agent.onboarding").tag("state", state).register(meters).increment();
     }
 
     /** Everything from the permit on is recorded, whatever happened. */

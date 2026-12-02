@@ -36,6 +36,14 @@
             <groupId>com.celestia</groupId>
             <artifactId>geo</artifactId>
         </dependency>
+        <!-- SPEC-017 T002: the live Geocoder binding. geo ships the port, the
+             ranking and a fixture; this is the HTTP adapter (ADR-0013). Wired as
+             CachingGeocoder(OpenCageGeocoder, JpaGeocodeCache) in OnboardingConfig,
+             so no caller outside geo-opencage names a provider type (FR-016b). -->
+        <dependency>
+            <groupId>com.celestia</groupId>
+            <artifactId>geo-opencage</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.celestia</groupId>
             <artifactId>billing</artifactId>

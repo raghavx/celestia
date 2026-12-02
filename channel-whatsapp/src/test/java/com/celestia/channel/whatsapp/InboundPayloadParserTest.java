@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class InboundPayloadParserTest {
@@ -67,5 +68,74 @@ class InboundPayloadParserTest {
     @Test
     void garbageBodyYieldsNoMessagesNotAnException() {
         assertThat(InboundPayloadParser.parseAll("not json".getBytes())).isEmpty();
+    }
+    // ---- SPEC-017 T047: receiving a selection ---------------------------
+
+    @Test
+    @DisplayName("FR-019: a tapped list row becomes an InteractiveReplyContent carrying the id we sent")
+    void listReplyIsParsed() {
+        String payload = """
+            {"entry":[{"changes":[{"value":{"messages":[{
+              "id":"wamid.1","from":"919000000001","timestamp":"1764500000","type":"interactive",
+              "interactive":{"type":"list_reply","list_reply":{"id":"opencage:18.52040,73.85670","title":"Pune"}}
+            }]}}]}]}
+            """;
+
+        InboundMessage message = InboundPayloadParser.parseAll(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getFirst();
+
+        assertThat(message.content()).isInstanceOf(MessageContent.InteractiveReplyContent.class);
+        var reply = (MessageContent.InteractiveReplyContent) message.content();
+        assertThat(reply.id()).isEqualTo("opencage:18.52040,73.85670");
+        assertThat(reply.title()).isEqualTo("Pune");
+    }
+
+    @Test
+    @DisplayName("a tapped button is parsed the same way")
+    void buttonReplyIsParsed() {
+        String payload = """
+            {"entry":[{"changes":[{"value":{"messages":[{
+              "id":"wamid.2","from":"919000000001","timestamp":"1764500000","type":"interactive",
+              "interactive":{"type":"button_reply","button_reply":{"id":"none-of-these","title":"None of these"}}
+            }]}}]}]}
+            """;
+
+        var reply = (MessageContent.InteractiveReplyContent)
+                InboundPayloadParser.parseAll(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getFirst().content();
+
+        assertThat(reply.id()).isEqualTo("none-of-these");
+    }
+
+    @Test
+    @DisplayName("an interactive message with no id is unsupported — a selection is never guessed")
+    void interactiveWithoutAnIdIsUnsupported() {
+        String payload = """
+            {"entry":[{"changes":[{"value":{"messages":[{
+              "id":"wamid.3","from":"919000000001","timestamp":"1764500000","type":"interactive",
+              "interactive":{"type":"nfm_reply","nfm_reply":{"response_json":"{}"}}
+            }]}}]}]}
+            """;
+
+        assertThat(InboundPayloadParser.parseAll(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getFirst().content())
+                .isInstanceOf(MessageContent.UnsupportedContent.class);
+    }
+
+    @Test
+    @DisplayName("text and unsupported content are unchanged by the new subtype")
+    void existingShapesAreUnchanged() {
+        String text = """
+            {"entry":[{"changes":[{"value":{"messages":[{
+              "id":"wamid.4","from":"919000000001","timestamp":"1764500000","type":"text",
+              "text":{"body":"Pune"}}]}}]}]}
+            """;
+        String image = """
+            {"entry":[{"changes":[{"value":{"messages":[{
+              "id":"wamid.5","from":"919000000001","timestamp":"1764500000","type":"image",
+              "image":{"id":"abc"}}]}}]}]}
+            """;
+
+        assertThat(InboundPayloadParser.parseAll(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getFirst().content())
+                .isEqualTo(new MessageContent.TextContent("Pune"));
+        assertThat(InboundPayloadParser.parseAll(image.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getFirst().content())
+                .isEqualTo(new MessageContent.UnsupportedContent("image"));
     }
 }

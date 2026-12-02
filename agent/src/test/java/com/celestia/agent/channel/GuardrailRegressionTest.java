@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.celestia.agent.entitlement.EntitlementProperties;
 import com.celestia.agent.entitlement.EntitlementService;
+import com.celestia.agent.onboarding.OnboardingFlowStub;
 import com.celestia.agent.llm.LlmProperties;
 import com.celestia.agent.llm.SystemPrompt;
 import com.celestia.agent.llm.TurnFixtures;
@@ -57,6 +58,9 @@ import org.junit.jupiter.api.Test;
  * test that silently skips is worse than none.
  */
 class GuardrailRegressionTest {
+
+    /** Not applying by default: these tests are about the answering path (SPEC-017 FR-034). */
+    private static final OnboardingFlowStub ONBOARDING = new OnboardingFlowStub();
 
     private static final Path CORPUS = Path.of(
             "..", "guardrail", "src", "test", "resources", "com", "celestia", "guardrail",
@@ -142,6 +146,7 @@ class GuardrailRegressionTest {
 
         return new GuardedReplyHandler(
                 new EntitlementService(new EntitlementProperties(List.of(allowList))),
+                ONBOARDING,
                 new Semaphore(1),
                 charts,
                 births,

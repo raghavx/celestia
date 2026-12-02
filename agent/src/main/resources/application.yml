@@ -132,6 +132,32 @@ celestia:
     # 0 means never purge on age — which is NOT a way to switch off the
     # "forget me" hard delete (FR-020a, FR-020b).
     retention-days: ${CELESTIA_TURN_RECORD_RETENTION_DAYS:90}
+  onboarding:
+    # SPEC-017. How many places to offer when a name is ambiguous. The channel
+    # allows TEN interactive-list rows and one is "none of these", so nine is the
+    # ceiling — a user whose town is tenth must still have a way forward.
+    max-place-candidates: ${CELESTIA_ONBOARDING_MAX_PLACE_CANDIDATES:5}
+    # The oldest plausible birth date. Catches "1090" without rejecting anyone real.
+    max-age-years: ${CELESTIA_ONBOARDING_MAX_AGE_YEARS:120}
+  geocoder:
+    # SPEC-017 / ADR-0013. Place name -> coordinates, behind SPEC-007's Geocoder
+    # port with the durable cache in front of it, so a repeated place costs one
+    # provider call ever (FR-016d).
+    #
+    # BLANK KEY IS LEGAL AND MEANS UNCONFIGURED. A clone with no key still builds,
+    # starts and tests green; the adapter reports itself unavailable and the flow
+    # says the place could not be looked up — which is distinguishable from a town
+    # that does not exist (FR-016e). The key is per environment and never
+    # committed:
+    #   export CELESTIA_GEOCODER_API_KEY=...
+    base-url: ${CELESTIA_GEOCODER_BASE_URL:https://api.opencagedata.com/geocode/v1/json}
+    api-key: ${CELESTIA_GEOCODER_API_KEY:}
+    # Free tier is 1 request/second and 2,500/day, and returns HTTP 402 when the
+    # daily cap is reached. One lookup per new place, cached for ever (the
+    # provider permits indefinite storage), so the cap binds on distinct places
+    # rather than on users.
+    timeout: ${CELESTIA_GEOCODER_TIMEOUT:PT5S}
+    max-candidates: ${CELESTIA_GEOCODER_MAX_CANDIDATES:5}
 
 # Phase-specific config (Razorpay) is added in the spec that introduces it.
 # See PROJECT_PLAN.md.
