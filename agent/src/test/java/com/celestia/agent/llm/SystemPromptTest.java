@@ -105,6 +105,24 @@ class SystemPromptTest {
     void obligationNine() {
         assertThat(prompt).contains("single whatsapp message");
         assertThat(prompt).contains("finish your sentences");
+        // Amended 2026-12-13: the replies were accurate and far too long for a
+        // chat — 400 to 500 words where three sentences would do.
+        assertThat(prompt).contains("about 50 words");
+        assertThat(prompt).contains("talk like a person");
+    }
+
+    @Test
+    @DisplayName("brevity is told, explicitly, never to cut a qualification")
+    void brevityNeverCutsAQualification() {
+        // The hazard of a word budget: obligation 4's qualifications — a condition
+        // to check, a partly-indicated matter, a retrograde lord that weakens a
+        // result — are exactly what a model drops first when told to be short, and
+        // dropping one turns "yes, if" into "yes". That is a different answer, not
+        // a shorter one, so the instruction has to say so in as many words.
+        assertThat(prompt).contains("brevity must never cut");
+        assertThat(prompt).contains("condition to check");
+        assertThat(prompt).contains("partly indicated");
+        assertThat(prompt).contains("weakened or delayed");
     }
 
     @Test
