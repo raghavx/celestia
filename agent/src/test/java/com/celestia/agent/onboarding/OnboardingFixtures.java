@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.celestia.agent.entitlement.EntitlementDecision;
+import com.celestia.agent.entitlement.EntitlementService;
 import com.celestia.agent.persistence.store.AppUserRef;
 import com.celestia.agent.persistence.store.BirthDataStore;
 import com.celestia.agent.persistence.store.ChartCacheService;
@@ -64,14 +66,36 @@ public final class OnboardingFixtures {
 
     public static CodedOnboardingFlow flow(
             FakeOnboardingStore store, Geocoder geocoder, BirthDataStore births, ChartCacheService charts) {
+        return flow(store, geocoder, births, charts, mock(UserAccountService.class), false);
+    }
+
+    /**
+     * The full set of doubles. {@code entitled} drives FR-023's two completion
+     * messages, and the {@link UserAccountService} is handed in so a test can
+     * verify that a confirmed "forget me" calls {@code forget} — the one
+     * implementation of the hard delete.
+     */
+    public static CodedOnboardingFlow flow(
+            FakeOnboardingStore store,
+            Geocoder geocoder,
+            BirthDataStore births,
+            ChartCacheService charts,
+            UserAccountService accounts,
+            boolean entitled) {
+        EntitlementService entitlement = mock(EntitlementService.class);
+        when(entitlement.check(any()))
+                .thenReturn(entitled
+                        ? EntitlementDecision.OWNER_ALLOW_LIST
+                        : EntitlementDecision.DENIED_NOT_LISTED);
         return new CodedOnboardingFlow(
                 store,
-                mock(UserAccountService.class),
+                accounts,
                 births,
                 charts,
                 geocoder,
                 new BirthMomentResolver(new TimeshapeTimeZoneResolver()),
                 OutputStage.bundled(),
+                entitlement,
                 new OnboardingProperties(5, 120),
                 CLOCK);
     }
