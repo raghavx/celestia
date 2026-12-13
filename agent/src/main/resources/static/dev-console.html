@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestia — dev console</title>
+<style>
+/* A WhatsApp-shaped test window. Deliberately plain: this is an instrument, not
+   a product surface, and it should never be mistaken for one. */
+:root{
+  --bg:#0b141a; --panel:#111b21; --header:#202c33; --rule:#2a3942;
+  --ink:#e9edef; --mute:#8696a0; --in:#202c33; --out:#005c4b;
+  --accent:#00a884; --warn:#f2c14e; --danger:#f15c6d;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+
+/* ---- the dev banner: this must never be mistaken for the product ---- */
+.banner{background:var(--warn);color:#2a1f00;padding:7px 14px;font-size:13px;font-weight:600;
+  text-align:center}
+.banner code{background:rgba(0,0,0,.14);padding:1px 5px;border-radius:3px}
+
+/* ---- login ---- */
+.wrap{max-width:780px;margin:0 auto;height:calc(100% - 34px);display:flex;flex-direction:column}
+.login{margin:auto;width:100%;max-width:420px;padding:28px;background:var(--panel);
+  border:1px solid var(--rule);border-radius:12px}
+.login h1{margin:0 0 6px;font-size:21px}
+.login p{margin:0 0 18px;color:var(--mute);font-size:14px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+input[type=tel]{width:100%;padding:11px 12px;background:#0b141a;border:1px solid var(--rule);
+  border-radius:8px;outline:none}
+input[type=tel]:focus{border-color:var(--accent)}
+.row{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;padding:11px 14px;background:var(--accent);color:#04231c;border:0;border-radius:8px;
+  font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--rule);color:var(--ink);font-weight:600}
+.hint{margin-top:16px;font-size:13px;color:var(--mute);border-top:1px solid var(--rule);padding-top:14px}
+.hint b{color:var(--ink)}
+.hint ul{margin:8px 0 0;padding-left:18px}
+.hint li{margin-bottom:5px}
+.err{margin-top:12px;color:var(--danger);font-size:13px;min-height:18px}
+.quick{margin-top:14px;padding:12px;border:1px solid var(--rule);border-radius:8px;background:#0b141a}
+.quick h4{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;
+  letter-spacing:.04em}
+.quick button{display:block;width:100%;text-align:left;margin-bottom:6px;padding:9px 11px;
+  background:transparent;border:1px solid var(--rule);border-radius:7px;cursor:pointer}
+.quick button:last-child{margin-bottom:0}
+.quick button:hover{border-color:var(--accent)}
+.quick button b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.quick button span{display:block;font-size:12px;color:var(--mute);margin-top:1px}
+.quick button.ans b{color:var(--accent)}
+
+/* ---- chat ---- */
+.chat{display:none;flex-direction:column;height:100%;background:var(--panel);
+  border-inline:1px solid var(--rule)}
+.chat.on{display:flex}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--header);
+  border-bottom:1px solid var(--rule)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#04231c;
+  display:grid;place-items:center;font-weight:800;flex:none}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px}
+.who span{display:block;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar .btn.ghost{flex:none;padding:7px 11px;font-size:13px}
+
+.log{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:min(78%,560px);padding:8px 11px;border-radius:9px;white-space:pre-wrap;
+  overflow-wrap:anywhere}
+.msg.them{background:var(--in);align-self:flex-start;border-top-left-radius:2px}
+.msg.me{background:var(--out);align-self:flex-end;border-top-right-radius:2px}
+.msg .t{display:block;margin-top:4px;font-size:11px;color:var(--mute);text-align:right}
+.meta{align-self:center;font-size:12px;color:var(--mute);padding:3px 10px;
+  background:rgba(255,255,255,.04);border-radius:10px;max-width:90%;text-align:center}
+.meta.bad{color:var(--danger)}
+
+/* a list reply: tappable rows, so place disambiguation is testable */
+.list{align-self:flex-start;max-width:min(78%,560px);background:var(--in);border-radius:9px;
+  border-top-left-radius:2px;overflow:hidden}
+.list .head{padding:8px 11px 0;font-weight:700;font-size:14px}
+.list .body{padding:4px 11px 9px;white-space:pre-wrap}
+.list .rows{border-top:1px solid var(--rule)}
+.list button{display:block;width:100%;text-align:left;padding:10px 11px;background:transparent;
+  border:0;border-bottom:1px solid var(--rule);cursor:pointer}
+.list button:last-child{border-bottom:0}
+.list button:hover{background:rgba(255,255,255,.05)}
+.list button b{display:block;font-size:14px;color:var(--accent)}
+.list button span{display:block;font-size:12.5px;color:var(--mute)}
+.list button[disabled]{opacity:.45;cursor:default}
+.list button[disabled]:hover{background:transparent}
+
+.compose{display:flex;gap:8px;padding:10px 12px;background:var(--header);
+  border-top:1px solid var(--rule)}
+.compose input{flex:1;padding:11px 13px;background:#2a3942;border:0;border-radius:20px;outline:none}
+.compose .send{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#04231c;
+  border:0;font-size:17px;cursor:pointer;flex:none}
+.compose .send[disabled]{opacity:.5;cursor:default}
+.dots{align-self:flex-start;color:var(--mute);font-size:13px;padding:6px 11px;background:var(--in);
+  border-radius:9px}
+
+/* the state strip: what makes this a test instrument rather than a chat toy */
+.state{display:flex;gap:8px;align-items:center;padding:6px 14px;background:#0d1a1f;
+  border-bottom:1px solid var(--rule);font-size:12px;color:var(--mute);flex-wrap:wrap}
+.pill{padding:2px 8px;border-radius:10px;border:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.pill b{color:var(--ink);font-weight:700}
+.pill.ok{border-color:var(--accent);color:var(--accent)}
+.pill.no{border-color:#54646c}
+.pill.moved{border-color:var(--accent)}
+.cheat{font-size:12.5px;color:var(--mute);padding:8px 14px;border-bottom:1px solid var(--rule);
+  background:rgba(255,255,255,.02)}
+.cheat b{color:var(--ink)}
+.cheat code{background:#0b141a;padding:1px 5px;border-radius:3px;color:var(--accent)}
+@media(max-width:600px){.wrap{max-width:none}.msg,.list{max-width:88%}}
+</style>
+</head>
+<body>
+
+<div class="banner">
+  Development console — unauthenticated, accepts any number. Enable with
+  <code>celestia.dev-console.enabled=true</code> and never on a reachable deployment.
+</div>
+
+<div class="wrap">
+
+  <!-- ---- login: the "number" you claim to be ---- -->
+  <section class="login" id="login">
+    <h1>Celestia dev console</h1>
+    <p>Sign in as a phone number. That number <em>is</em> the identity, exactly as a
+       verified WhatsApp sender is in production — here it is simply asserted, which
+       is why this page is development-only.</p>
+
+    <label for="phone">Phone number (E.164)</label>
+    <input id="phone" type="tel" placeholder="+919000000001" autocomplete="off" spellcheck="false">
+    <div class="err" id="loginErr"></div>
+
+    <div class="row">
+      <button class="btn" id="signIn">Open chat</button>
+    </div>
+
+    <div class="quick" id="quick" style="display:none">
+      <h4>Pick a number</h4>
+      <div id="quickRows"></div>
+    </div>
+
+    <div class="hint">
+      <b>What the number decides</b>
+      <ul>
+        <li>A number on <code>celestia.entitlement.allow-list</code> reaches the
+            answering path — the gate, the model, the output stage.</li>
+        <li>Any other number reaches <b>onboarding</b>: consent, then name, date,
+            time and place.</li>
+        <li>An onboarded number that is not allow-listed gets the honest
+            not-open-yet reply. That is correct, not a bug.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ---- chat ---- -->
+  <section class="chat" id="chat">
+    <div class="bar">
+      <div class="avatar" id="avatar">C</div>
+      <div class="who"><b>Celestia</b><span id="asWho"></span></div>
+      <button class="btn ghost" id="clear" title="Clear this transcript only — the server keeps its state">Clear view</button>
+      <button class="btn ghost" id="signOut">Switch number</button>
+    </div>
+    <div class="state" id="state">
+      <span class="pill" id="pState">state <b>—</b></span>
+      <span class="pill" id="pEnt">entitlement <b>—</b></span>
+      <span class="pill" id="pMsgs">sent <b>0</b></span>
+    </div>
+    <div class="cheat" id="cheat"></div>
+    <div class="log" id="log"></div>
+    <form class="compose" id="compose" autocomplete="off">
+      <input id="text" placeholder="Type a message" autocomplete="off">
+      <button class="send" id="send" type="submit" title="Send">&#10148;</button>
+    </form>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const login = $("login"), chat = $("chat"), log = $("log");
+  let phone = null, busy = false, sent = 0, lastState = null;
+
+  /** The fixture geocoder's places, so the tester knows what the place question accepts. */
+  const FIXTURE_PLACES = "Pune · Mumbai · Delhi · Bengaluru · Chennai · Kolkata · Hyderabad · "
+    + "Ghazipur · Varanasi · London — and Nashik, which returns two matches";
+
+  const time = () => new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+
+  function scroll() { log.scrollTop = log.scrollHeight; }
+
+  /** The state strip. A re-ask is only visible as one because the state did NOT move. */
+  function showState(reply) {
+    const st = $("pState"), ent = $("pEnt");
+    if (reply.state) {
+      const moved = lastState !== null && lastState !== reply.state;
+      st.innerHTML = "state <b>" + reply.state + "</b>" + (moved ? " ↑" : "");
+      st.className = "pill" + (moved ? " moved" : "");
+      lastState = reply.state;
+    }
+    ent.innerHTML = "entitlement <b>" + (reply.entitled ? "allowed" : "denied") + "</b>";
+    ent.className = "pill " + (reply.entitled ? "ok" : "no");
+    $("pMsgs").innerHTML = "sent <b>" + sent + "</b>";
+  }
+
+  function bubble(cls, body) {
+    const el = document.createElement("div");
+    el.className = "msg " + cls;
+    el.textContent = body;
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = time();
+    el.appendChild(t);
+    log.appendChild(el);
+    scroll();
+  }
+
+  function note(body, bad) {
+    const el = document.createElement("div");
+    el.className = "meta" + (bad ? " bad" : "");
+    el.textContent = body;
+    log.appendChild(el);
+    scroll();
+  }
+
+  /** A list reply, rendered as tappable rows — this is how place disambiguation
+      gets tested, and tapping sends the row id back as a selection. */
+  function listBubble(reply) {
+    const box = document.createElement("div");
+    box.className = "list";
+    if (reply.header) {
+      const h = document.createElement("div");
+      h.className = "head";
+      h.textContent = reply.header;
+      box.appendChild(h);
+    }
+    const b = document.createElement("div");
+    b.className = "body";
+    b.textContent = reply.body;
+    box.appendChild(b);
+
+    const rows = document.createElement("div");
+    rows.className = "rows";
+    (reply.rows || []).forEach(row => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const title = document.createElement("b");
+      title.textContent = row.title || row.id;
+      btn.appendChild(title);
+      if (row.description) {
+        const d = document.createElement("span");
+        d.textContent = row.description;
+        btn.appendChild(d);
+      }
+      btn.addEventListener("click", () => {
+        // One selection per list: freeze the rest so the transcript stays honest
+        // about what was actually sent.
+        rows.querySelectorAll("button").forEach(x => x.disabled = true);
+        bubble("me", row.title || row.id);
+        send({selectionId: row.id});
+      });
+      rows.appendChild(btn);
+    });
+    box.appendChild(rows);
+    log.appendChild(box);
+    scroll();
+  }
+
+  function typing(on) {
+    const existing = $("typing");
+    if (!on) { if (existing) existing.remove(); return; }
+    if (existing) return;
+    const el = document.createElement("div");
+    el.className = "dots";
+    el.id = "typing";
+    el.textContent = "Celestia is typing…";
+    log.appendChild(el);
+    scroll();
+  }
+
+  async function send(payload) {
+    if (busy) return;
+    busy = true;
+    sent++;
+    $("send").disabled = true;
+    typing(true);
+    try {
+      const res = await fetch("/dev/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({phone, text: null, selectionId: null, ...payload})
+      });
+      typing(false);
+      const body = await res.text();
+      let reply;
+      try { reply = JSON.parse(body); }
+      catch { note("The server replied with something that is not JSON (HTTP " + res.status + "). " + body.slice(0, 300), true); return; }
+
+      if (reply.kind === "list") listBubble(reply);
+      else if (reply.kind === "error") note(reply.body, true);
+      else bubble("them", reply.body);
+      if (reply.kind !== "error") showState(reply);
+
+      if (!res.ok && reply.kind !== "error") {
+        note("HTTP " + res.status, true);
+      }
+    } catch (e) {
+      typing(false);
+      // The usual cause by far: the app is not running, or the console is off.
+      note("Could not reach the server. Is the app running, and is "
+         + "celestia.dev-console.enabled=true? (" + e.message + ")", true);
+    } finally {
+      busy = false;
+      $("send").disabled = false;
+      $("text").focus();
+    }
+  }
+
+  function normalise(raw) {
+    const t = (raw || "").trim().replace(/[\s()-]/g, "");
+    const withPlus = t.startsWith("+") ? t : "+" + t;
+    return /^\+[1-9]\d{7,14}$/.test(withPlus) ? withPlus : null;
+  }
+
+  $("signIn").addEventListener("click", () => {
+    const n = normalise($("phone").value);
+    if (!n) {
+      $("loginErr").textContent = "That is not an E.164 number. Try +919000000001.";
+      return;
+    }
+    $("loginErr").textContent = "";
+    phone = n;
+    try { localStorage.setItem("celestia.devPhone", n); } catch { /* private mode */ }
+    $("asWho").textContent = "you are " + n;
+    $("avatar").textContent = "C";
+    login.style.display = "none";
+    chat.classList.add("on");
+    log.replaceChildren();
+    sent = 0; lastState = null;
+    $("pState").innerHTML = "state <b>—</b>";
+    $("pEnt").innerHTML = "entitlement <b>—</b>";
+    $("pMsgs").innerHTML = "sent <b>0</b>";
+    $("cheat").innerHTML = "<b>Places the local fixture knows:</b> " + FIXTURE_PLACES
+      + ". Try <code>12 aug 1990</code> for a date, <code>4:30 am</code> for a time, "
+      + "<code>12/8/1990</code> to see it ask which was meant, <code>I don't know</code> "
+      + "for an unknown time, and <code>forget me</code> to start over. "
+      + "Once the entitlement pill reads <b>allowed</b>, ask a real question — "
+      + "<code>when will I get married?</code> — and it goes to the model.";
+    note("Signed in as " + n + ". Say anything to begin.");
+    $("text").focus();
+  });
+
+  $("phone").addEventListener("keydown", e => { if (e.key === "Enter") $("signIn").click(); });
+
+  $("compose").addEventListener("submit", e => {
+    e.preventDefault();
+    const text = $("text").value;
+    if (!text.trim() || busy) return;
+    bubble("me", text);
+    $("text").value = "";
+    send({text});
+  });
+
+  $("clear").addEventListener("click", () => {
+    log.replaceChildren();
+    // Worth being explicit: the transcript is a view, not the state. The server
+    // remembers the onboarding position whatever this page shows.
+    note("View cleared. The server still remembers where this number had got to — "
+       + "say \"forget me\" to actually reset it.");
+  });
+
+  $("signOut").addEventListener("click", () => {
+    phone = null;
+    chat.classList.remove("on");
+    login.style.display = "";
+    $("phone").focus();
+  });
+
+  /**
+   * Ask the server which number may be ANSWERED.
+   *
+   * Entitlement is server config the page cannot see, so without this a tester
+   * onboards through six messages, asks a question, gets the honest "not open
+   * yet" reply and cannot tell it from a broken build.
+   */
+  async function loadConfig() {
+    let allow = [];
+    try {
+      const res = await fetch("/dev/config");
+      if (res.ok) allow = (await res.json()).allowList || [];
+    } catch { /* server down; the login hint still explains the paths */ }
+
+    const rows = $("quickRows");
+    rows.replaceChildren();
+
+    allow.forEach(n => {
+      rows.appendChild(pick(n, "can ask questions — reaches the model", true));
+    });
+    // A number that is deliberately NOT allow-listed, for the other path.
+    const stranger = allow.includes("+919000000099") ? "+919000000098" : "+919000000099";
+    rows.appendChild(pick(stranger, "onboarding only — then the honest not-open reply", false));
+
+    if (allow.length === 0) {
+      const note = document.createElement("span");
+      note.style.cssText = "font-size:12px;color:var(--mute);display:block;margin-top:6px";
+      note.textContent = "No number is allow-listed, so nobody can be answered. "
+        + "Set celestia.entitlement.allow-list and restart.";
+      rows.appendChild(note);
+    }
+    $("quick").style.display = "";
+  }
+
+  function pick(number, why, answers) {
+    const b = document.createElement("button");
+    b.type = "button";
+    if (answers) b.className = "ans";
+    const n = document.createElement("b");
+    n.textContent = number;
+    const w = document.createElement("span");
+    w.textContent = why;
+    b.append(n, w);
+    b.addEventListener("click", () => { $("phone").value = number; $("signIn").click(); });
+    return b;
+  }
+
+  loadConfig();
+
+  // Remember the last number, because testing means retyping it a hundred times.
+  try {
+    const last = localStorage.getItem("celestia.devPhone");
+    if (last) $("phone").value = last;
+  } catch { /* private mode */ }
+  $("phone").focus();
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.celestia.agent.onboarding;
 
+import com.celestia.agent.devconsole.DevFixtureGeocoder;
 import com.celestia.agent.persistence.store.JpaGeocodeCache;
 import com.celestia.geo.BirthMomentResolver;
 import com.celestia.geo.place.CachingGeocoder;
@@ -33,6 +34,9 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(OnboardingProperties.class)
 public class OnboardingConfig {
 
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(OnboardingConfig.class);
+
     /** Offline lat/lon → IANA zone (ADR-0014); the resolver stays behind the port. */
     @Bean
     TimeZoneResolver timeZoneResolver() {
@@ -58,8 +62,25 @@ public class OnboardingConfig {
             @Value("${celestia.geocoder.base-url}") String baseUrl,
             @Value("${celestia.geocoder.api-key:}") String apiKey,
             @Value("${celestia.geocoder.timeout:PT5S}") Duration timeout,
-            @Value("${celestia.geocoder.max-candidates:5}") int maxCandidates) {
+            @Value("${celestia.geocoder.max-candidates:5}") int maxCandidates,
+            @Value("${celestia.dev-console.enabled:false}") boolean devConsole) {
         OpenCageProperties properties = new OpenCageProperties(baseUrl, apiKey, timeout, maxCandidates);
+
+        // A dozen real places, so onboarding can be driven to completion locally
+        // without buying a key first. Both conditions are required: the dev
+        // console is off by default, so a deployment always gets the real adapter
+        // and an unconfigured key there still reports itself unavailable.
+        //
+        // NOT cached: a fixture candidate written into geocode_cache would be
+        // served later from a run that does have a key, which is how a dev
+        // shortcut becomes a wrong chart nobody can explain.
+        if (!properties.isConfigured() && devConsole) {
+            log.warn("NO GEOCODER KEY and the dev console is on — using a FIXTURE geocoder that "
+                    + "knows {} places. Charts cast this way are accurate to about a town's width. "
+                    + "Set CELESTIA_GEOCODER_API_KEY for the real lookup.",
+                    DevFixtureGeocoder.knownPlaces().size());
+            return DevFixtureGeocoder.create();
+        }
         return new CachingGeocoder(new OpenCageGeocoder(properties), cache);
     }
 
