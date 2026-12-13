@@ -190,3 +190,53 @@ take option 1 and rent the machine. The technical argument here is strong and th
 privacy argument is sound for an audience of one — but neither survives a
 commercial promise to the contrary, and that is not a judgement this document can
 make.
+
+## Condition 1 — the local-developer exemption (2026-12-13)
+
+**Condition 1 binds a *deployment*, and a loopback-bound development run is not
+one.** Constitution **v2.3.0** defines a deployment as any run an inbound message
+can reach *from outside a developer's machine*. A run that nothing off the machine
+can reach therefore falls outside the condition, and `OwnerOnlyAllowListGuard`
+now permits more than one allow-listed number in exactly that case.
+
+**Both halves are mechanical, so this is a test rather than a judgement:**
+
+1. `celestia.dev-console.enabled=true` — the run declares itself a development
+   one through its own configuration; and
+2. `server.address` resolves to a **loopback** address — nothing off this machine
+   can send it a message.
+
+An unset `server.address` binds every interface and is reachable from the LAN, so
+it gets **no** exemption; an unresolvable address gets none either. The safe
+default is the one that is not exempt. An **empty** allow-list is never exempt
+either — zero numbers means somebody forgot to set the property, which should fail
+loudly rather than look deliberate.
+
+### What this does not relax
+
+**Condition 2 is untouched, and it is the condition that actually protects
+anyone**: no other living person's data may be processed on a third-party
+provider. Several numbers belonging to the *same* developer process one consenting
+person's data, which is the substance condition 1 was a mechanical proxy for. The
+exemption widens the proxy for a run that is not a deployment; it does not widen
+the condition. **Whose numbers they are cannot be checked by code** and remains a
+human obligation, exactly as the "exactly one" rule's own *whose number* half
+always did.
+
+### Why it was raised, and why it is recorded here rather than just done
+
+Asked for on 2026-12-13: a second personal test number, so questions could be
+driven from the dev console as either persona without a restart. The guard's
+Javadoc had predicted the request in almost those words — *"a working preview on a
+third-party API creates pressure to add a second number, and that is precisely the
+transition the deployment rule exists to stop"* — so the pressure was real and the
+guard did its job by refusing to start and forcing this entry.
+
+What makes the exemption legitimate is not that it was convenient but that
+**v2.3.0 already drew the line**, and the guard had simply been stricter than the
+constitution because it could not tell a local run from a deployment. It can now.
+
+**A deployment is unaffected**: dev console off, or bound to anything reachable,
+and the one-number rule applies exactly as before. Five tests in
+`EntitlementServiceTest` pin both directions, including that either condition
+alone is insufficient.

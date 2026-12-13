@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.util.concurrent.Semaphore;
 import org.springframework.ai.model.tool.DefaultToolCallingManager;
 import org.springframework.ai.model.tool.ToolCallingManager;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -112,8 +113,12 @@ public class LlmConfig {
          */
         @Bean
         OwnerOnlyAllowListGuard ownerOnlyAllowListGuard(
-                LlmProperties properties, EntitlementProperties entitlement) {
-            return new OwnerOnlyAllowListGuard(properties.provider(), entitlement);
+                LlmProperties properties,
+                EntitlementProperties entitlement,
+                @Value("${celestia.dev-console.enabled:false}") boolean devConsoleEnabled,
+                @Value("${server.address:}") String serverAddress) {
+            return new OwnerOnlyAllowListGuard(
+                    properties.provider(), entitlement, devConsoleEnabled, serverAddress);
         }
     }
 
