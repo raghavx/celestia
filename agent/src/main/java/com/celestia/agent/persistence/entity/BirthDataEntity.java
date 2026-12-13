@@ -1,6 +1,7 @@
 package com.celestia.agent.persistence.entity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -31,7 +32,17 @@ public class BirthDataEntity {
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
 
-    @Column(name = "birth_time")
+    /**
+     * The civil time of birth. Converted to text rather than mapped as a
+     * temporal, so {@code hibernate.jdbc.time_zone=UTC} — which {@link #birthUtc}
+     * needs — cannot shift a value that has no instant in it
+     * ({@link CivilTimeConverter}).
+     */
+    @Convert(converter = CivilTimeConverter.class)
+    // columnDefinition is required, not decorative: the converter binds text, so
+    // without it `ddl-auto: validate` expects varchar(255) and rejects the TIME
+    // column the migration actually created.
+    @Column(name = "birth_time", columnDefinition = "time")
     private LocalTime birthTime;
 
     @Column(name = "birth_time_known", nullable = false)
