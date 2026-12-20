@@ -50,7 +50,20 @@ public enum OnboardingState {
     AWAITING_EDIT_VALUE,
 
     /** The correction read back; waiting for an explicit yes. */
-    AWAITING_EDIT_CONFIRMATION;
+    AWAITING_EDIT_CONFIRMATION,
+
+    /**
+     * A "forget me" request read back; waiting for an explicit yes
+     * (Constitution VII).
+     *
+     * <p><b>Why an irreversible act gets a confirmation step.</b> Everything else
+     * in this flow confirms before it <em>writes</em> (FR-021); a deletion is
+     * worse than a write, because nothing can undo it. Together with
+     * {@code ForgetRequestParser} matching the whole message rather than a
+     * substring, it means an ordinary question like "will my husband forget me?"
+     * cannot cost someone their chart.
+     */
+    AWAITING_DELETE_CONFIRMATION;
 
     /** Whether this user has a chart. */
     public boolean isComplete() {
@@ -60,6 +73,13 @@ public enum OnboardingState {
     /** Whether the flow has nothing more to ask unprompted. */
     public boolean isTerminal() {
         return this == ONBOARDED || this == DECLINED;
+    }
+
+    /** Whether a correction or a deletion is in progress, rather than first-time collection. */
+    public boolean isAfterCare() {
+        return this == AWAITING_EDIT_VALUE
+                || this == AWAITING_EDIT_CONFIRMATION
+                || this == AWAITING_DELETE_CONFIRMATION;
     }
 
     /**

@@ -2,10 +2,12 @@ package com.celestia.agent.onboarding;
 
 import com.celestia.agent.onboarding.parse.BirthDateParser;
 import com.celestia.agent.onboarding.parse.EditRequestParser;
+import com.celestia.agent.onboarding.parse.ForgetRequestParser;
 import com.celestia.agent.onboarding.parse.BirthTimeParser;
 import com.celestia.agent.onboarding.parse.NameParser;
 import com.celestia.agent.onboarding.parse.Parsed;
 import com.celestia.agent.onboarding.parse.YesNoParser;
+import com.celestia.agent.entitlement.EntitlementService;
 import com.celestia.agent.persistence.store.AppUserRef;
 import com.celestia.agent.persistence.store.BirthDataStore;
 import com.celestia.agent.persistence.store.ChartCacheService;
@@ -71,6 +73,7 @@ public class CodedOnboardingFlow implements OnboardingFlow {
     private final Geocoder geocoder;
     private final BirthMomentResolver birthMoments;
     private final OutputStage outputStage;
+    private final EntitlementService entitlement;
     private final OnboardingProperties properties;
     private final Clock clock;
 
@@ -79,6 +82,7 @@ public class CodedOnboardingFlow implements OnboardingFlow {
     private final YesNoParser yesNo = new YesNoParser();
     private final BirthDateParser dates;
     private final EditRequestParser edits = new EditRequestParser();
+    private final ForgetRequestParser forgets = new ForgetRequestParser();
 
     @SuppressWarnings("java:S107") // one step reads the draft, resolves a place, writes a chart
     public CodedOnboardingFlow(
@@ -89,6 +93,7 @@ public class CodedOnboardingFlow implements OnboardingFlow {
             Geocoder geocoder,
             BirthMomentResolver birthMoments,
             OutputStage outputStage,
+            EntitlementService entitlement,
             OnboardingProperties properties,
             Clock clock) {
         this.store = store;
@@ -98,6 +103,7 @@ public class CodedOnboardingFlow implements OnboardingFlow {
         this.geocoder = geocoder;
         this.birthMoments = birthMoments;
         this.outputStage = outputStage;
+        this.entitlement = entitlement;
         this.properties = properties;
         this.clock = clock;
         this.dates = new BirthDateParser(properties.maxAgeYears());
@@ -109,9 +115,12 @@ public class CodedOnboardingFlow implements OnboardingFlow {
         if (!state.isComplete()) {
             return true;
         }
-        // Already onboarded: only a correction is ours. Everything else is a
-        // question, and questions belong to the answering path (FR-025).
-        return edits.looksLikeEditRequest(textOf(input));
+        // Already onboarded. A correction is ours (FR-025), and so is a deletion
+        // request — Constitution VII makes the hard delete a MUST, and the consent
+        // message promises it in writing, so something has to listen for it.
+        // Everything else is a question and belongs to the answering path.
+        String text = textOf(input);
+        return edits.looksLikeEditRequest(text) || forgets.isForgetRequest(text);
     }
 
     @Override
@@ -132,6 +141,15 @@ public class CodedOnboardingFlow implements OnboardingFlow {
                     OnboardingStep.Completion.IN_PROGRESS);
         }
 
+        // Before anything else, and from ANY state: a deletion request. It must
+        // reach a half-finished onboarding as surely as a finished one (FR-028),
+        // so it cannot live in one branch of the switch below.
+        if (before != OnboardingState.AWAITING_DELETE_CONFIRMATION
+                && forgets.isForgetRequest(textOf(input))) {
+            return move(user, before, OnboardingState.AWAITING_DELETE_CONFIRMATION,
+                    OnboardingMessages.FORGET_CONFIRM_ASK);
+        }
+
         return switch (before) {
             case NEW -> askConsent(user, before);
             case AWAITING_CONSENT -> onConsent(user, before, input);
@@ -144,6 +162,7 @@ public class CodedOnboardingFlow implements OnboardingFlow {
             case AWAITING_CONFIRMATION -> onConfirmation(user, before, input);
             case AWAITING_EDIT_VALUE -> onEditValue(user, before, input);
             case AWAITING_EDIT_CONFIRMATION -> onEditConfirmation(user, before, input);
+            case AWAITING_DELETE_CONFIRMATION -> onDeleteConfirmation(user, before, input);
             // applies() is false here, so the handler never routes to us.
             // Reached only for a correction: applies() routes nothing else here.
             case ONBOARDED -> onEditRequest(user, before, input);
@@ -327,8 +346,11 @@ public class CodedOnboardingFlow implements OnboardingFlow {
         charts.natalChart(user.id());
         store.deleteForUser(user.id());
 
+        // FR-023: what they can and cannot YET do. One message cannot say both,
+        // and the single one it used to send was false for an allow-listed user.
+        boolean entitled = entitlement.check(user.phoneE164()).allowed();
         return new OnboardingStep(
-                text(user, OnboardingMessages.COMPLETED),
+                text(user, OnboardingMessages.completed(entitled)),
                 before,
                 transition(user, OnboardingState.ONBOARDED),
                 OnboardingStep.Completion.COMPLETED);
@@ -504,6 +526,79 @@ public class CodedOnboardingFlow implements OnboardingFlow {
         return step.reply() instanceof TextMessage t ? t.body() : OnboardingMessages.BIRTH_PLACE_REASK;
     }
 
+    /**
+     * Applies or cancels a deletion (Constitution VII, FR-028).
+     *
+     * <p><b>Confirmed deletion goes through {@code UserAccountService.forget}</b>,
+     * which is the one implementation of the hard delete — it removes the draft,
+     * the turn records, the predictions, the charts and the birth data, anonymises
+     * the user row and resets the onboarding position. This method must never
+     * delete anything itself, or there would be two definitions of what "forget
+     * me" means and only one of them would be maintained.
+     */
+    private OnboardingStep onDeleteConfirmation(AppUserRef user, OnboardingState before, OnboardingInput input) {
+        Parsed<YesNoParser.YesNo> answer = yesNo.parse(textOf(input));
+        if (!(answer instanceof Parsed.Value<YesNoParser.YesNo>(YesNoParser.YesNo said))) {
+            // Neither yes nor no. For an irreversible act, "not yet" is the only
+            // safe reading of an unclear answer.
+            return stay(user, before, OnboardingMessages.FORGET_CONFIRM_REASK);
+        }
+        if (said == YesNoParser.YesNo.NO) {
+            // Put them back where they were, derived from what still exists rather
+            // than remembered — so cancelling cannot strand a half-finished flow.
+            OnboardingState resumed = resumeState(user);
+            return new OnboardingStep(
+                    text(user, OnboardingMessages.FORGET_CANCELLED),
+                    before,
+                    transition(user, resumed),
+                    OnboardingStep.Completion.IN_PROGRESS);
+        }
+
+        accounts.forget(user.id());
+        log.info("forget-me completed for user {}", user.id());
+        // forget() has already reset the position to NEW, so the next message from
+        // this number starts from consent again (SC-010). The reply is built
+        // without re-reading the user, which no longer has a phone number.
+        return new OnboardingStep(
+                new TextMessage(user.phoneE164(), OnboardingMessages.FORGET_DONE),
+                before,
+                OnboardingState.NEW,
+                OnboardingStep.Completion.DELETED);
+    }
+
+    /**
+     * Where this user stands, derived from what is stored rather than remembered.
+     *
+     * <p>Used when a deletion is cancelled: there is no column holding the state a
+     * request interrupted, and adding one to support a cancel would be a schema
+     * change in service of an edge case. Deriving it is robust and is also what
+     * "resume" means everywhere else in this flow.
+     */
+    private OnboardingState resumeState(AppUserRef user) {
+        if (births.load(user.id()).isPresent()) {
+            return OnboardingState.ONBOARDED;
+        }
+        CollectedDraft draft = store.draft(user.id());
+        if (draft.chosenCandidate().isPresent()) {
+            return OnboardingState.AWAITING_CONFIRMATION;
+        }
+        if (!draft.candidates().isEmpty()) {
+            return OnboardingState.AWAITING_PLACE_CHOICE;
+        }
+        if (draft.timeAnswered()) {
+            return OnboardingState.AWAITING_BIRTH_PLACE;
+        }
+        if (draft.birthDate().isPresent()) {
+            return OnboardingState.AWAITING_BIRTH_TIME;
+        }
+        if (draft.name().isPresent()) {
+            return OnboardingState.AWAITING_BIRTH_DATE;
+        }
+        // A draft row exists only once consent is recorded (FR-006), so its mere
+        // presence is what tells consent-given from never-asked.
+        return store.hasDraft(user.id()) ? OnboardingState.AWAITING_NAME : OnboardingState.NEW;
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     private static String textOf(OnboardingInput input) {
@@ -548,6 +643,10 @@ public class CodedOnboardingFlow implements OnboardingFlow {
             case AWAITING_BIRTH_PLACE, AWAITING_PLACE_CHOICE -> OnboardingMessages.BIRTH_PLACE_ASK;
             case AWAITING_CONFIRMATION -> confirmText(user);
             case AWAITING_EDIT_VALUE, AWAITING_EDIT_CONFIRMATION -> OnboardingMessages.EDIT_WHICH_FIELD;
+            // A crisis message while a deletion is pending still gets the support
+            // line, and then the question it interrupted — which is the deletion
+            // confirmation, not a birth detail.
+            case AWAITING_DELETE_CONFIRMATION -> OnboardingMessages.FORGET_CONFIRM_ASK;
             case ONBOARDED -> OnboardingMessages.ALREADY_ONBOARDED;
         };
     }

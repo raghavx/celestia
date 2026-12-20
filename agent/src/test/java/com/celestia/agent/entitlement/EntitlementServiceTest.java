@@ -66,25 +66,84 @@ class EntitlementServiceTest {
         assertThat(with(OWNER).check(null)).isEqualTo(EntitlementDecision.DENIED_UNAVAILABLE);
     }
 
+    /** A deployment: dev console off, bound to every interface. */
+    private static OwnerOnlyAllowListGuard deployment(String... allowList) {
+        return new OwnerOnlyAllowListGuard("anthropic", new EntitlementProperties(List.of(allowList)), false, "");
+    }
+
+    /** A local developer run: dev console on, bound to loopback. */
+    private static OwnerOnlyAllowListGuard localRun(String... allowList) {
+        return new OwnerOnlyAllowListGuard(
+                "anthropic", new EntitlementProperties(List.of(allowList)), true, "127.0.0.1");
+    }
+
     @Test
-    @DisplayName("the guard of ADR-0026 condition 1: exactly one, or the application stops")
+    @DisplayName("ADR-0026 condition 1: on a DEPLOYMENT, exactly one number or the application stops")
     void aThirdPartyProviderIsBoundedToOneAllowListedNumber() {
         // Constitution v3.0.0 permits a third-party inference API only for a
         // deployment serving one person — the developer himself, who can consent
         // for his own data. Cardinality is what code can check; whose number it is
         // stays a human obligation under the ADR.
-        assertThat(new OwnerOnlyAllowListGuard("anthropic", new EntitlementProperties(List.of(OWNER))))
-                .isNotNull();
+        assertThat(deployment(OWNER)).isNotNull();
 
-        assertThatThrownBy(() -> new OwnerOnlyAllowListGuard(
-                        "anthropic", new EntitlementProperties(List.of(OWNER, STRANGER))))
+        assertThatThrownBy(() -> deployment(OWNER, STRANGER))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("exactly one")
                 .hasMessageContaining("needs a constitution amendment");
 
-        assertThatThrownBy(() -> new OwnerOnlyAllowListGuard(
-                        "anthropic", new EntitlementProperties(List.of())))
+        assertThatThrownBy(() -> deployment())
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("a LOCAL run — dev console on, loopback — may allow-list several of the developer's own numbers")
+    void aLocalDeveloperRunMayAllowListSeveral() {
+        // Constitution v2.3.0 defines a deployment as any run an inbound message
+        // can reach from OUTSIDE a developer's machine. Bound to loopback with the
+        // dev console on, this run is not one — so condition 1, which binds a
+        // deployment, does not apply to it. Condition 2 still does, and remains a
+        // human obligation: every number must be the developer's own.
+        assertThat(localRun(OWNER, STRANGER)).isNotNull();
+        assertThat(localRun(OWNER)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("the exemption needs BOTH conditions — either one alone still stops the application")
+    void theExemptionNeedsBothConditions() {
+        // Dev console on, but reachable from the network: that IS a deployment.
+        assertThatThrownBy(() -> new OwnerOnlyAllowListGuard(
+                        "anthropic", new EntitlementProperties(List.of(OWNER, STRANGER)), true, ""))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("reachable from outside this machine");
+
+        // Loopback, but the dev console is off: not a development run by its own
+        // configuration.
+        assertThatThrownBy(() -> new OwnerOnlyAllowListGuard(
+                        "anthropic", new EntitlementProperties(List.of(OWNER, STRANGER)), false, "127.0.0.1"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("only a real loopback address is exempt — never an exemption on a maybe")
+    void onlyRealLoopbackCounts() {
+        for (String address : List.of("0.0.0.0", "192.168.1.50", "not-a-host-at-all", " ")) {
+            assertThatThrownBy(() -> new OwnerOnlyAllowListGuard(
+                            "anthropic", new EntitlementProperties(List.of(OWNER, STRANGER)), true, address))
+                    .as(address)
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        // "localhost" resolves to loopback and does count.
+        assertThat(new OwnerOnlyAllowListGuard(
+                        "anthropic", new EntitlementProperties(List.of(OWNER, STRANGER)), true, "localhost"))
+                .isNotNull();
+    }
+
+    @Test
+    @DisplayName("an EMPTY allow-list is never exempt: zero numbers is a misconfiguration, not a local run")
+    void emptyIsNeverExempt() {
+        // Empty denies everyone anyway (FR-003), but it means somebody forgot to
+        // set the property — which must fail loudly rather than look deliberate.
+        assertThatThrownBy(() -> localRun()).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

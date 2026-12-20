@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestia map 2026-12-13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, orienting, honest — a map for someone who lost the thread.
+   IDEA: a metro line map — one WhatsApp message riding from "in" to "reply", stopping at each part of the system.
+   PICTURE: the line itself; stations filled (done), ringed (built, not wired), hollow-dashed (not started).
+   COLOUR and TYPE: white paper / night ground; line ink; one saffron accent for "the gap"; Overpass (signage face).
+   LAYOUT: title + line in the first screen; then the gap, modules, decisions, reading order. Line turns vertical on phones. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfaf7,#121218);--ink:light-dark(#1b1b22,#ecebf2);--mute:light-dark(#5d5d6b,#a3a2b3);
+  --rule:light-dark(#e3e1da,#2a2a35);--card:light-dark(#ffffff,#1a1a22);
+  --done:light-dark(#16795f,#3fbf98);--wired:light-dark(#2f5bd3,#7c9cff);--todo:light-dark(#a7a6b2,#5b5a6a);
+  --gap:#e8a317}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px;font-weight:800;text-wrap:balance}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute);max-width:62ch}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin:22px 0 6px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none}
+.d-done{background:var(--done)}.d-wired{background:var(--card);border:4px solid var(--wired)}
+.d-todo{background:var(--card);border:3px dashed var(--todo)}.d-gap{background:var(--gap)}
+
+/* the line */
+.line{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0}
+.st{position:relative;padding:0 6px;text-align:center}
+.st::before{content:"";position:absolute;top:15px;left:0;right:0;height:8px;background:var(--seg,var(--todo))}
+.st:first-child::before{left:50%}.st:last-child::before{right:50%}
+.st.done{--seg:var(--done)}.st.wired{--seg:var(--wired)}.st.todo{--seg:repeating-linear-gradient(90deg,var(--todo) 0 10px,transparent 10px 18px)}
+.st .o{position:relative;z-index:1;width:38px;height:38px;margin:0 auto 12px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:14px}
+.st.done .o{background:var(--done);color:#fff}
+.st.wired .o{border:6px solid var(--wired);color:var(--wired)}
+.st.todo .o{border:3px dashed var(--todo);color:var(--mute)}
+.st.gap .o{box-shadow:0 0 0 6px var(--bg),0 0 0 10px var(--gap)}
+.st b{display:block;font-size:15px;line-height:1.2;margin-bottom:4px}
+.st small{display:block;font-size:13px;line-height:1.35;color:var(--mute)}
+.st .spec{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:var(--ink);background:var(--rule);border-radius:4px;padding:1px 6px}
+.under{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 6px;font-size:17px}
+.box p{font-size:15px;margin:0;color:var(--mute)}
+@media(max-width:860px){
+  .line{grid-template-columns:1fr}
+  .st{display:grid;grid-template-columns:52px minmax(0,1fr);text-align:left;padding:0 0 22px;column-gap:12px}
+  .st::before{top:0;bottom:0;left:21px;right:auto;width:8px;height:auto;background:var(--seg,var(--todo))}
+  .st.todo{--seg:repeating-linear-gradient(180deg,var(--todo) 0 10px,transparent 10px 18px)}
+  .st:first-child::before{top:19px;left:21px}.st:last-child::before{bottom:auto;height:19px;right:auto}
+  .st .o{margin:0 0 0 2px;grid-row:span 3}
+  .under{grid-template-columns:1fr}
+}
+
+/* gap band */
+.gapband{background:light-dark(#fff6e2,#241d10);border-block:1px solid light-dark(#f1dca8,#3b2e14)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 18px;font-weight:600}
+.flow span{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 12px}
+.flow .hot{border:2px solid var(--gap)}
+.flow i{font-style:normal;color:var(--mute)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--rule);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.tag .dot{width:11px;height:11px}.tag .d-wired{border-width:3px}.tag .d-todo{border-width:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+ol.read{padding-left:22px;margin:0}ol.read li{margin-bottom:10px}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}td.n{text-align:start}}
+@media(prefers-reduced-motion:no-preference){.st.gap .o{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px var(--bg),0 0 0 14px color-mix(in srgb,var(--gap) 35%,transparent)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+  <p style="margin:0 0 10px;font-size:14px;color:var(--mute)"><a href="index.html" style="color:inherit">All snapshots</a> · Snapshot of 13 Dec 2026 — SPEC-017 merged; the map is complete and the product is not</p>
+  <h1>Every stop on the line is built. The thing that stops it shipping is no longer code.</h1>
+  <p class="lede">SPEC-017 merged on <b>2 December</b> (PR #3, 65 files, +8,320), and with it <b>stop 2 — the last hollow station on this map since the series began</b>. A stranger can now message the number, be asked for consent, give their name, birth date, time and place, confirm, and have a chart cast. <b>1,062 tests green</b> across ten modules. <b>And it cannot be switched on.</b> Onboarding exists to admit a second person, which constitution v3.0.0's one-person exception forbids while the deployment uses a third-party inference API — so for the first time the blocker is a <b>governance decision</b> rather than a missing feature. Eleven days have passed since the merge with <b>no commits</b>; what is waiting is a decision, a purchase and a human reading.</p>
+  <div class="legend">
+    <span><i class="dot d-done"></i>Built and tested</span>
+    <span><i class="dot d-wired"></i>Spec written, not built</span>
+    <span><i class="dot d-todo"></i>Not started</span>
+    <span><i class="dot d-gap"></i>The gap to close first</span>
+  </div>
+  <ol class="line" id="line"></ol>
+  <div class="under">
+    <div class="box"><h3>Today, end to end</h3><p>A complete path, for the first time in the series: inbound → <b>identity and onboarding</b> → entitlement → gate → the agent → output stage → reply. The gap marker has moved <b>off the hollow station and onto a built one</b> — stop 4, entitlement, is an allow-list of one, so an onboarded stranger is recognised and still not answered. That is correct behaviour and the honest reply says so.</p></div>
+    <div class="box"><h3>What changed since the last snapshot</h3><p>Six commits on 2 Dec, then silence. A new module (<code>geo-opencage</code>), the place lookup that <b>three specs had carried as an unowned requirement</b>, a deterministic onboarding flow with no model anywhere on it, and one deliberate crack in a rule that said <code>guardrail</code> must not be touched.</p></div>
+  </div>
+</section>
+
+<section class="gapband"><div class="band">
+  <h2>Stage C has started, and it started with the hardest principle</h2>
+  <p>Stage A ended with one real answer to the owner. Stage C opens the product to someone else — and SPEC-017 is where that stops being a roadmap row and becomes a constitutional question with a date on it.</p>
+  <div class="flow">
+    <span>010 Toolkit ✓</span><i>→</i><span>011 Guardrail ✓</span><i>→</i><span>012 Agent ✓</span><i>→</i><span>017 Onboarding ✓</span><i>→</i><span class="hot">a decision, not a spec</span>
+  </div>
+
+  <h3 style="margin-top:26px">Built, merged, and deliberately not deployable</h3>
+  <p>Onboarding's entire purpose is to admit a second person. Constitution <b>v3.0.0</b> permits the current third-party inference API <em>only</em> while the allow-list holds <b>exactly one number</b> — enforced at startup by <code>OwnerOnlyAllowListGuard</code> — and ADR-0026 condition 2 forbids processing any other living person's data. Switching this on breaches both.</p>
+  <p>SPEC-012's plan called this moment in advance: the permission <em>"lapses automatically when sign-up opens, and a lapsed permission with a running service is a defect rather than a grace period."</em> <b>This is that moment arriving on schedule.</b> Two ways out, and both are the owner's: ADR-0010's deferred self-hosted GPU host, or another amendment. <b>Note what the first one costs</b> — moving to a self-hosted model <b>re-opens SPEC-012's SC-001</b>, because Principle III ties a correctness verdict to the model that produced it. The 10-of-10 verdict does not travel.</p>
+
+  <h3 style="margin-top:26px">No model on the onboarding path, and that was the cheap option</h3>
+  <p>Answers are parsed <b>deterministically</b> — no LLM anywhere on this path. Principle VI <em>permits and limits</em> a model's role in a deterministic flow ("the LLM is used only to parse a user's free-text answer into typed fields") but does <b>not require</b> one, and that distinction was the whole decision. A deterministic parser complies with the constitution as written; a model parser would first have needed Principle V's unqualified bullet and two ArchUnit rules amended, because it would be a third caller.</p>
+  <p>Everything downstream of that choice is a simplification: <b>no amendment, no ADR, no ArchUnit change</b>, and SPEC-011's fail-closed topic gate — which would have refused <em>every onboarding answer ever typed</em>, "Pune" included — never applies, because the gate stands before the model is invoked and nothing here invokes one. A <b>third</b> single-path rule now forbids the onboarding package from even importing <code>agent.llm</code>, and <b>it was shown to fail when violated and pass when reverted</b>. A rule that cannot be shown to fail is not known to work.</p>
+  <p><b>What it costs is written down</b>: FR-015, pulling four fields out of one sentence, is <b>not implemented</b>. It is the single thing a model parser would be markedly better at, and grammars risk exactly the silent wrong value the criteria forbid. The flow asks one field at a time, and the task list names this as the honest place to revisit the decision.</p>
+
+  <h2 style="margin-top:30px">A requirement three specs carried and nobody owned</h2>
+  <p>A place name could not be turned into coordinates, because the HTTP adapter behind SPEC-007's geocoder port had never been built. The reason is worth recording, because it was not laziness: <b>ADR-0013 was accepted on 2026-09-10</b> and deferred the adapter "to its consumer (SPEC-009 channel / <b>SPEC-010 onboarding</b>)". The roadmap then renumbered onboarding <b>010 → 017</b> and nothing updated the ADR, so the work was assigned to a spec number that no longer existed.</p>
+  <p>It had already cost something measurable. <b>SPEC-012's eval run used coordinates typed in by hand</b> — 25.58°N, 83.58°E for Ghazipur, accurate to about a town's width — and that was filed as a caveat on the SC-001 verdict rather than as a missing feature. <em>A deferral that survives three specs is not a deferral; it is an unowned requirement.</em></p>
+  <p>Also closed on the way: the ADR named "ToS and caching constraints" as the cost of a hosted provider, then made the cache <em>required</em>, and never recorded the two being checked against each other. Reading the provider's terms took one page — <b>results may be stored indefinitely</b>, so <code>geocode_cache</code> having no expiry column is correct as built. Had it gone the other way, the cache written back in SPEC-008 would have been a licence breach found after launch.</p>
+
+  <h2 style="margin-top:30px">One rule bent on purpose</h2>
+  <p>SPEC-017's own task list said no task should modify <code>guardrail</code>. One did, and the reasoning is in the commit rather than discovered later. The self-harm support line is owed on an <b>onboarding</b> reply too — the pipeline's own documentation states the rule, that it is owed on <em>what the sender wrote and not on what the gate decided</em> — and no public seam derived the signal: <code>SelfHarmSignal.of</code> needs <em>normalised</em> text and <code>Normaliser</code> is package-private.</p>
+  <p>The two alternatives were worse. Re-deriving in <code>agent</code> would have used weaker normalisation, dropping NFKC folding and invisible-character stripping — <b>weakening a NON-NEGOTIABLE obligation to avoid touching a file</b>. Routing onboarding through the pipeline would have handed every onboarding answer to the topic gate. So the module gained <b>one public method</b> and keeps <b>one</b> implementation of the derivation: two would drift, and the one that drifted would be the one that missed a message. <b>Someone in crisis halfway through being asked their birth time is exactly who that obligation exists for.</b></p>
+
+  <h2 style="margin-top:30px">What SPEC-017 measures</h2>
+  <table class="stack"><thead><tr><th>Criterion</th><th>Target</th><th>Status</th></tr></thead><tbody id="gc"></tbody></table>
+
+  <h2 style="margin-top:30px">What waits on you, not on code</h2>
+  <p>Eleven days of no commits is not a stall — <b>every remaining item needs a decision, a purchase, a container runtime or a human reading.</b></p>
+  <p><b>T074 — the deployment gate.</b> The governance decision above. It is the only thing between a merged feature and a working product.</p>
+  <p><b>T071 — an API key for the place lookup</b> (ADR-0013 names it as a consequence of the provider choice). It blocks the three criteria no fixture can satisfy: a real town resolving, coverage for small Indian towns, and the cache proving zero repeat calls across a restart.</p>
+  <p><b>T073 — read the four onboarding questions as a stranger would.</b> Every criterion in that feature is mechanical and <b>none of them can tell you whether the wording is language someone's parent would follow</b>. This is what decides whether "under 4 minutes, 8 messages" is a real number or an optimistic one.</p>
+  <p><b>The integration tests were never run.</b> Six task IDs cover the database half — resume across a restart, the correction, the "forget me". They were <b>deliberately not written</b> rather than written and left unexecuted, because SPEC-012's audit showed exactly what that costs: a task carried "not executed" for a week while four of these snapshots reported the criterion verified. Equivalent coverage sits on the stub tier; <b>CI is the first real test of these.</b></p>
+  <p><b>Older, still open</b>: SPEC-012 <b>T047</b> (the lottery redirect, deferred by decision), SPEC-010 <b>T048</b> (10 promise readings per golden chart), SPEC-011 <b>T043</b> (the 15 in-scope corpus questions). And <b>rotate the Claude API key</b> — it was pasted into a session transcript on 25 November, eighteen days ago.</p>
+
+  <h2 style="margin-top:30px">On the working tree, uncommitted</h2>
+  <p>A <b>local chat console</b> — a WhatsApp-shaped page at <code>/dev-console.html</code> and a <code>POST /dev/chat</code> endpoint — so the whole path can be driven from a browser instead of a real WhatsApp number. It does not go around the guardrail: it builds the same inbound message the webhook would and calls the same reply handler, so entitlement, onboarding, the gate, the model and the output stage all run in their usual order. Off by default, because it accepts any phone number from any caller with no signature check.</p>
+  <p><b>It has never been run in a browser.</b> The endpoint has 7 tests; the page's JavaScript has none, because the app would not start on the machine it was written on — MySQL was listening and rejecting the configured user. Uncommitted on purpose until it has been seen working.</p>
+
+  <h2 style="margin-top:30px">The re-ordered roadmap</h2>
+  <table class="stack"><thead><tr><th>Stage</th><th>Specs</th><th>Outcome</th></tr></thead><tbody id="stages"></tbody></table>
+</div></section>
+
+<section class="band cols">
+  <div>
+    <h2>Code by module</h2>
+    <p style="font-size:15px;color:var(--mute)">One new module since the last snapshot, and <code>agent</code> up by about 2,600 lines of main code.</p>
+    <table class="stack">
+      <thead><tr><th>Module</th><th>What it does</th><th>Status</th><th class="n">Main / test lines</th></tr></thead>
+      <tbody id="mods"></tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Read these five, in order</h2>
+    <ol class="read">
+      <li><b>.specify/memory/constitution.md</b> — v3.0.0. Principle <b>VI</b> is the one this feature turns on: it <em>permits and limits</em> a model's role in a deterministic flow without requiring one, and that distinction is why onboarding needed no amendment.</li>
+      <li><b>specs/017-identity-onboarding/spec.md</b> — 43 requirements, 16 criteria. Read the <b>Clarifications</b> first: both decisions are recorded with the option they rejected priced, including what a model parser would have cost.</li>
+      <li><b>agent/…/onboarding/CodedOnboardingFlow.java</b> — the twelve-state machine. Two properties are structural rather than promised: every invalid answer is a <em>self-loop</em>, and the draft row is created <em>when consent is recorded</em>, so there is nowhere to put a birth detail before permission exists.</li>
+      <li><b>docs/adr/0013-geocoding.md</b> — read "Status of the adapter". A renumbering broke one cross-reference and three specs shipped without noticing.</li>
+      <li><b>agent/…/channel/GuardedReplyHandler.java</b> — the reply path, now with step 0. Entitlement decides whether a question is <em>answered</em>, never whether a person may be <em>known</em>.</li>
+    </ol>
+    <h2 style="margin-top:28px">Decisions waiting on you</h2>
+    <table class="stack">
+      <thead><tr><th>ADR</th><th>Question</th><th>Blocks</th></tr></thead>
+      <tbody id="adrs"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band foot">
+  <p>Sources: the repo at <code>~/celestia</code>, branch <code>master</code> at <code>b423d09</code> — the merge of PR #3, six commits, <b>65 files changed, +8,320/−14</b>. <b>No commits since 2 December</b>; <code>master</code> is in sync with the remote and the feature branch has been deleted there. Measurements are from <code>./mvnw verify -DskipITs</code> run today: <b>1,062 tests across ten modules, zero failures</b>, Spotless clean, all twelve ArchUnit rules passing. Line counts freshly counted. <b>The Testcontainers integration tests are excluded and have never run</b> — this machine has no container runtime, which is also why the dev console on the working tree has not been exercised in a browser. SPEC-012's SC-001 and SC-008 remain bound to <code>claude-sonnet-5</code> under Constitution v3.0.0's one-person exception; <b>a self-hosted model re-opens both</b>. The licensed workbook is not in the repository; only its imported content is.</p>
+</section>
+
+<script>
+{
+const st=[
+ ["1","WhatsApp in","Webhook, signature check, de-dup, inbox queue, worker","done","009"],
+ ["2","Who is this?","Phone → user, consent, and the four questions — <b>built 2 Dec, the last hollow stop on this map</b>","done","017"],
+ ["3","Place & time","Birth place → lat/lon by live lookup, historical time zone → UTC","done","007 · 017"],
+ ["4","Allowed?","Entitlement before the gate: still an <b>allow-list of one</b>, so an onboarded stranger is known and not yet answered","done gap","012 · 018–020"],
+ ["5","On topic?","Injection/jailbreak rules, topic gate, advisory sentences, leak scan, crisis line","done","011"],
+ ["6","Agent (LLM)","Prompt + 11 tools + reference swap + turn record. Judged: 10 of 10 accepted as astrology","done","012"],
+ ["7","KP engine","Chart, cusps, sub lords, significators, RPs, dasha, horary, daily","done","001–006"],
+ ["8","Toolkit","75 sheets, 2,001 rules matched to the chart in code, 11 keyed look-ups","done","010"],
+ ["9","Reply out","Outbox, Graph API sender, 24-h window templates, clamped to one message","done","009"]];
+document.getElementById('line').innerHTML=st.map(([n,t,d,c,s])=>`<li class="st ${c}"><span class="o">${n}</span><b>${t}</b><small>${d}</small><span class="spec">SPEC-${s}</span></li>`).join('');
+
+const tag={done:['d-done','Done'],wired:['d-wired','Spec only'],todo:['d-todo','Empty']};
+
+const stages=[
+ ["Done","001–009 · 010","Engine, geo, database, WhatsApp plumbing, and the toolkit knowledge base"],
+ ["A — the toolkit answers the owner","<s>010 toolkit</s> · <s>011 guardrail</s> · <s>012 agent</s> · <s>SC-001 10/10</s>","<b>Closed 25 Nov.</b> A practitioner accepted ten of ten answers as astrology"],
+ ["B — grow the agent","<b>013 natal</b> · 014 timing &amp; methods · 015 horary &amp; others' charts · 016 remedies, Vastu, numerology","Each topic group passes a practitioner review (≥ 9/10). <b>Not started</b>"],
+ ["C — open to the public","<s>017 onboarding — merged 2 Dec</s> · <b>018–020 plans &amp; payments</b> · 021 guardrail hardening · 022 ops · 023 daily push","<b>Started.</b> Onboarding is built and gated: admitting a second person needs the self-hosted host or another amendment"]];
+document.getElementById('stages').innerHTML=stages.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('');
+
+const gc=[
+ ["SC-001 a new number is onboarded end to end","no admin action at any point","<b>blocked on an API key</b> — the flow is proven on fixtures; a real town needs T071"],
+ ["SC-002 consent before collection","100%, zero details without it","<b>verified</b> — structural: the draft row is created when consent is recorded, so there is nowhere to put a detail before it"],
+ ["SC-004 real phrasings understood","&ge; 9 of 10, failures visible","<b>verified</b> — 40 assertions over the parse table, both directions. It found two real bugs"],
+ ["SC-005 no field defaulted or guessed","zero","<b>verified</b> — every stored value traces to something typed; ambiguity is asked about, never conventioned away"],
+ ["SC-006 ambiguous answers asked about","100%","<b>verified</b> — 12/8/1990 asks; 25/8/1990 does not; midnight asks"],
+ ["SC-007 no place auto-chosen","zero when several match","<b>verified</b> — candidates are offered with a &ldquo;none of these&rdquo; row"],
+ ["SC-008 an abandoned flow resumes","100%, incl. across a restart","<b>partly</b> — resume verified on a fresh flow instance; the restart half needs the IT"],
+ ["SC-009 a correction leaves no stale chart","zero reachable","<b>verified on the stub tier</b> — invalidate, never migrate. The IT is owed"],
+ ["SC-010 &ldquo;forget me&rdquo; reaches a half-finished onboarding","zero rows","<b>verified on the stub tier</b> — the wiring, which is what a change can silently break. The IT is owed"],
+ ["SC-011 zero model invocations on the path","zero, all cases","<b>verified by an ArchUnit rule</b> rather than a runtime count — and the rule was shown to fail when violated"],
+ ["SC-012 the gate did not weaken","same refusals, support line always","<b>verified</b> — incl. the self-harm line at every onboarding state"],
+ ["SC-013 onboarded ≠ entitled","100% honest reply","<b>verified</b> — a recognised stranger is told plainly, not left in silence"],
+ ["SC-015 only the place text leaves","zero other PII","<b>verified</b> on the outbound request, not on intent"]];
+document.getElementById('gc').innerHTML=gc.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('');
+
+const mods=[
+ ["ephemeris","Swiss Ephemeris wrapper: planet positions, houses, sunrise","done",1061,603],
+ ["core","KP rules: lords, chart, significators, dasha, horary, prediction, toolkit","done",4046,6603],
+ ["geo","Geocoding port + ranking + cache, time-zone resolution. <b>Pure — no network</b>","done",937,1021],
+ ["geo-opencage","<b>NEW.</b> The HTTP adapter SPEC-007 deferred and a renumbering mislaid","done",303,193],
+ ["agent","Spring Boot app: persistence, WhatsApp worker, entitlement, the agent, <b>onboarding</b>, the turn record, the eval harness","done",8660,7241],
+ ["channel-whatsapp","WhatsApp payload types — now receives a tapped list row, not just sends one","done",714,533],
+ ["guardrail","Gate + output stage: 5 hostile families, 2,397 derived terms, 7 leak families","done",2194,1434],
+ ["billing","Plans &amp; entitlements (placeholder)","todo",7,0],
+ ["payments-razorpay","Payment links &amp; webhook (placeholder)","todo",7,0]];
+document.getElementById('mods').innerHTML=mods.map(([m,d,s,a,b])=>`<tr><td><code>${m}</code></td><td>${d}</td><td><span class="tag"><i class="dot ${tag[s][0]}"></i>${tag[s][1]}</span></td><td class="n">${a.toLocaleString()} / ${b.toLocaleString()}</td></tr>`).join('');
+
+const adrs=[
+ ["0010 · 0026","<b>THE GATE: may a second person be onboarded at all?</b> v3.0.0 permits the third-party API only for an allow-list of one. Either rent the self-hosted host or amend again — and the first <b>re-opens SPEC-012's SC-001</b>","Switching SPEC-017 on. Everything else in Stage C"],
+ ["0013","<b>An API key for the place lookup.</b> Named in the ADR as a consequence of the provider choice","SC-001, SC-014, SC-016 — the three no fixture can prove"],
+ ["—","<b>T073: read the four onboarding questions as a stranger would.</b> No mechanical criterion can judge the wording","Knowing whether &ldquo;4 minutes, 8 messages&rdquo; is real"],
+ ["—","<b>Rotate the Claude API key</b> — pasted into a session transcript on 25 Nov, eighteen days ago","Nothing, and it should not still be valid"],
+ ["—","Run the six Testcontainers ITs on a host with a container runtime","Trusting the persistence half of SPEC-017"],
+ ["—","Try the dev console in a browser, then commit it","Driving the whole path without a WhatsApp number"],
+ ["—","T047: the lottery redirect — deferred by decision, not overlooked","Widening the preview beyond one reader"],
+ ["—","T048: review 10 promise readings per golden chart","Calling SPEC-010 done"],
+ ["—","T043: read the 15 in-scope corpus questions as a user would type them","Trusting the gate not to refuse real questions"],
+ ["—","<b>Pick the next spec</b> — Stage B starts at 013 (natal); Stage C continues at 018 (plans)","Forward motion after the gate is settled"],
+ ["0024","Revisit: suicide-related rules shown like other rules","Public launch"],
+ ["—","Re-enable Hindi/Hinglish (parked in <code>deferred-multilingual/</code>)","Public traffic — a Hinglish crisis message gets no helpline"],
+ ["0011 · 0012","Meta Business account, WhatsApp number, templates","Going live on WhatsApp"],
+ ["0017 · 0020","Billing model, grace period","Payments"],
+ ["0022","Terms / privacy / refund pages — <b>and where the geocoder's attribution appears</b>","Razorpay live, launch"],
+ ["0001","Swiss Ephemeris licence (buy at go-live)","Launch"]];
+document.getElementById('adrs').innerHTML=adrs.map(([a,q,b])=>`<tr><td style="white-space:nowrap">${a}</td><td>${q}</td><td>${b}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

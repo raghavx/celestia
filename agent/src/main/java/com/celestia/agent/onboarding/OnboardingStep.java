@@ -22,7 +22,9 @@ public record OnboardingStep(
         IN_PROGRESS,
         /** {@code birth_data} was written and the chart computed on this step. */
         COMPLETED,
-        DECLINED
+        DECLINED,
+        /** A confirmed "forget me": everything held about this user is gone. */
+        DELETED
     }
 
     public OnboardingStep {

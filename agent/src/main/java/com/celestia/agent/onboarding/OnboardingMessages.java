@@ -120,16 +120,39 @@ public final class OnboardingMessages {
             "No problem — let's go through them again.";
 
     /**
-     * Completion. <b>Says plainly that answering is a separate gate</b> (FR-023):
-     * the first onboarded stranger must not read silence as a fault.
+     * Completion for someone who may <b>not</b> yet be answered. <b>Says plainly
+     * that answering is a separate gate</b> (FR-023): the first onboarded stranger
+     * must not read silence as a fault.
      */
-    public static final String COMPLETED =
+    public static final String COMPLETED_NOT_ENTITLED =
             "Your chart is cast — thank you.\n\n"
                     + "Celestia isn't open for readings just yet, so I can't answer questions "
                     + "about it today. Your details are saved and your chart is ready, and I'll "
                     + "let you know as soon as readings open.\n\n"
                     + "If you'd like to change a detail, just tell me — for example "
                     + "\"change my birth time\". To remove everything, say \"forget me\".";
+
+    /**
+     * Completion for someone who <b>may</b> be answered.
+     *
+     * <p><b>Why FR-023 needs two messages, not one.</b> The requirement is that a
+     * user is told "what they can and cannot yet do" — so a single message cannot
+     * serve both, and the one that said "Celestia isn't open for readings just
+     * yet" was simply <b>false</b> for an allow-listed user, who could ask a
+     * question in their very next message and get a full reading. Found by driving
+     * the flow rather than by reading it.
+     */
+    public static final String COMPLETED_ENTITLED =
+            "Your chart is cast — thank you.\n\n"
+                    + "You can ask me about it now. Try something like \"what does my chart say "
+                    + "about my career?\" or \"when will I get married?\".\n\n"
+                    + "If you'd like to change a detail, just tell me — for example "
+                    + "\"change my birth time\". To remove everything, say \"forget me\".";
+
+    /** Which completion message this user should see (FR-023). */
+    public static String completed(boolean entitled) {
+        return entitled ? COMPLETED_ENTITLED : COMPLETED_NOT_ENTITLED;
+    }
 
     public static final String ALREADY_ONBOARDED =
             "I already have your birth details. Celestia isn't open for readings yet — "
@@ -151,6 +174,29 @@ public final class OnboardingMessages {
 
     public static final String EDIT_SAVED =
             "Saved, and I've recast your chart with the corrected detail.";
+
+    // ---- forget me (Constitution VII) ------------------------------------
+
+    /**
+     * Read back before deleting. <b>Names what goes</b>, so an explicit yes is
+     * informed rather than reflexive — and because nothing can undo it.
+     */
+    public static final String FORGET_CONFIRM_ASK =
+            "That will permanently delete everything I hold about you — your name, your birth "
+                    + "details, your chart, and any questions you have asked me. It cannot be undone.\n\n"
+                    + "Are you sure? Please reply \"yes\" to delete, or \"no\" to keep your details.";
+
+    public static final String FORGET_CONFIRM_REASK =
+            "Please reply \"yes\" to permanently delete everything I hold about you, "
+                    + "or \"no\" to keep it.";
+
+    public static final String FORGET_DONE =
+            "Done — everything I held about you has been deleted.\n\n"
+                    + "If you ever want a reading in future, just message me and we will start "
+                    + "again from the beginning.";
+
+    public static final String FORGET_CANCELLED =
+            "Nothing has been deleted — your details are as they were.";
 
     // ---- faults ----------------------------------------------------------
 

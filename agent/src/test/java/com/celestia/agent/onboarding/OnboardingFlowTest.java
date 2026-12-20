@@ -103,7 +103,7 @@ class OnboardingFlowTest {
 
         String reply = replyText(say("yes"));
 
-        assertThat(reply).isEqualTo(OnboardingMessages.COMPLETED);
+        assertThat(reply).isEqualTo(OnboardingMessages.COMPLETED_NOT_ENTITLED);
         assertThat(reply).contains("isn't open for readings");
     }
 
