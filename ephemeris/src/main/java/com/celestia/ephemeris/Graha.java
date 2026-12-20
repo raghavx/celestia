@@ -46,4 +46,38 @@ public enum Graha {
     public static List<Graha> vimshottariOrder() {
         return List.of(values());
     }
+
+    /**
+     * Whether this body's apparent motion ever reverses.
+     *
+     * <p>Three classes, and the distinction is astronomical rather than
+     * astrological:
+     *
+     * <ul>
+     *   <li><b>The luminaries</b> ({@link #SUN}, {@link #MOON}) never retrograde.
+     *       Geocentric apparent motion of either is always direct; there is no
+     *       configuration in which one appears to move backwards.
+     *   <li><b>The nodes</b> ({@link #RAHU}, {@link #KETU}) are <em>always</em>
+     *       retrograde. The lunar node regresses continuously, about 0.0529° a
+     *       day.
+     *   <li><b>The five star planets</b> turn retrograde periodically, which is
+     *       the only motion reversal that is an <em>event</em> in a chart.
+     * </ul>
+     *
+     * <p><b>Why this lives on the body rather than at the point of use.</b> Only
+     * the third class has a retrogradation worth remarking on: a flag that is
+     * false for all time, or true for all time, carries no information about any
+     * particular chart. Callers that attach meaning to retrogradation — KP treats
+     * a retrograde cusp sub lord or star lord as weakening or delaying the result
+     * — must ask this first, or they report a permanent fact as if it were a
+     * finding.
+     *
+     * @return true only for Mercury, Venus, Mars, Jupiter and Saturn
+     */
+    public boolean retrogradationIsAnEvent() {
+        return switch (this) {
+            case SUN, MOON, RAHU, KETU -> false;
+            case MERCURY, VENUS, MARS, JUPITER, SATURN -> true;
+        };
+    }
 }

@@ -179,6 +179,15 @@ public class EngineTools {
 
     // ---- views: flat, readable, and free of anything the reply must not contain ----
 
+    /**
+     * The chart exactly as the model receives it. Package-private for
+     * {@code RetrogradeReportedToModelTest}, which asserts on what is reported
+     * rather than on what a reply happened to say.
+     */
+    static ChartView chartViewOf(NatalChart chart) {
+        return chartView(chart);
+    }
+
     private static ChartView chartView(NatalChart chart) {
         List<CuspView> cusps = new ArrayList<>(12);
         for (Cusp cusp : chart.cusps()) {
@@ -204,7 +213,10 @@ public class EngineTools {
                     Nakshatra.padaAt(position.longitude()),
                     nakshatra.lord().name(),
                     chart.placement(graha).bhava(),
-                    position.retrograde()));
+                    // The KP sense, not the raw sign of the speed. The nodes
+                    // regress at every instant and the luminaries never do, so for
+                    // those four this is always false — see PlanetView.retrograde.
+                    graha.retrogradationIsAnEvent() && position.retrograde()));
         }
         return new ChartView(cusps, planets);
     }
@@ -246,6 +258,17 @@ public class EngineTools {
             String subLord,
             String subSubLord) {}
 
+    /**
+     * @param retrograde retrograde <b>in the sense KP's weakening rule means</b>:
+     *     true only for Mercury, Venus, Mars, Jupiter or Saturn currently moving
+     *     backwards. <b>Always false for the Sun, the Moon, Rahu and Ketu</b> — the
+     *     luminaries never reverse, and the nodes always do, so for those four the
+     *     raw flag is a fact about the solar system rather than about this chart.
+     *     Reporting it to the model invited exactly the error it produced: the
+     *     system prompt tells the model that a retrograde lord weakens or delays a
+     *     result, so "Rahu is retrograde" became "the matter is weakened and
+     *     delayed" in a reply, on every chart where a node was a lord.
+     */
     public record PlanetView(
             String planet,
             String sign,

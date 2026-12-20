@@ -88,10 +88,21 @@ class PromiseGoldenTest {
                     .isEqualTo(KpLordage.chainFor(
                                     chart.position(promise.cuspSubLord()).longitude())
                             .starLord());
+            // The KP sense, not the raw sign of the speed. This assertion used to
+            // read `== position.retrograde()`, which pinned a defect rather than a
+            // requirement: Rahu and Ketu regress at every instant, so any house
+            // with a node as a lord carried a permanent "weakened or delayed"
+            // caveat. On these three golden charts that was six of the
+            // twenty-four flags — a quarter of all houses — and the failure of
+            // this very assertion is how the blast radius was measured.
             assertThat(promise.cuspSubLordRetrograde())
-                    .isEqualTo(chart.position(promise.cuspSubLord()).retrograde());
+                    .as("house %d cuspal sub lord %s weakens or delays", house, promise.cuspSubLord())
+                    .isEqualTo(promise.cuspSubLord().retrogradationIsAnEvent()
+                            && chart.position(promise.cuspSubLord()).retrograde());
             assertThat(promise.starLordRetrograde())
-                    .isEqualTo(chart.position(promise.starLord()).retrograde());
+                    .as("house %d star lord %s weakens or delays", house, promise.starLord())
+                    .isEqualTo(promise.starLord().retrogradationIsAnEvent()
+                            && chart.position(promise.starLord()).retrograde());
 
             // research.md §3: connected == the CSL's STAR_OF_OCCUPANT u STAR_OF_OWNER
             // houses, computed here straight off the significator table.
