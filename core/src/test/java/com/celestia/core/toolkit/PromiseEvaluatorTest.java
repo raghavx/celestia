@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
@@ -173,6 +174,98 @@ class PromiseEvaluatorTest {
 
         assertThat(evaluator.evaluateHouse(chart, significators, 1, false).retrogradeCaveat())
                 .isFalse();
+    }
+
+    @Test
+    @DisplayName("a retrograde NODE raises no caveat — the nodes are always retrograde, so it says nothing")
+    void aRetrogradeNodeIsNotACaveat() {
+        // Rahu and Ketu regress continuously, about 0.0529 degrees a day, at every
+        // instant in the supported range (RetrogradeTest in `ephemeris` pins this
+        // across 1,578 sampled dates). Their retrogradation is therefore their
+        // permanent natural state, not an event that befell this chart.
+        //
+        // KP's weakening rule is about the five star planets, which turn
+        // retrograde periodically. Reading it onto the nodes fires the caveat on
+        // every chart in which a node is a cusp sub lord or a star lord — which is
+        // roughly two houses in five — and a flag that is true of everything
+        // distinguishes nothing.
+        NatalChart nodesRetrograde = prototypeChart(Set.of(Graha.RAHU, Graha.KETU));
+        SignificatorTable table = SignificatorTable.of(nodesRetrograde);
+
+        for (int house = 1; house <= 12; house++) {
+            HousePromise promise = evaluator.evaluateHouse(nodesRetrograde, table, house, false);
+            if (promise.cuspSubLord() == Graha.RAHU || promise.cuspSubLord() == Graha.KETU) {
+                assertThat(promise.cuspSubLordRetrograde())
+                        .as("house %d: node %s as cusp sub lord must raise no caveat",
+                                house, promise.cuspSubLord())
+                        .isFalse();
+            }
+            if (promise.starLord() == Graha.RAHU || promise.starLord() == Graha.KETU) {
+                assertThat(promise.starLordRetrograde())
+                        .as("house %d: node %s as star lord must raise no caveat", house, promise.starLord())
+                        .isFalse();
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("the luminaries cannot be retrograde, so a chart claiming they are is not honoured")
+    void theLuminariesAreNeverACaveat() {
+        // Belt and braces against the layer below: the Sun and Moon never move
+        // backwards, so even a chart asserting it — a hand-built fixture, a
+        // corrupted cache row — must not produce a caveat that cannot physically
+        // arise. The reply says "weakened or delayed" on the strength of this
+        // flag, and no reader could tell such a claim from a real one.
+        NatalChart impossible = prototypeChart(Set.of(Graha.SUN, Graha.MOON));
+        SignificatorTable table = SignificatorTable.of(impossible);
+
+        for (int house = 1; house <= 12; house++) {
+            HousePromise promise = evaluator.evaluateHouse(impossible, table, house, false);
+            if (promise.cuspSubLord() == Graha.SUN || promise.cuspSubLord() == Graha.MOON) {
+                assertThat(promise.cuspSubLordRetrograde())
+                        .as("house %d: %s cannot be retrograde", house, promise.cuspSubLord())
+                        .isFalse();
+            }
+            if (promise.starLord() == Graha.SUN || promise.starLord() == Graha.MOON) {
+                assertThat(promise.starLordRetrograde())
+                        .as("house %d: %s cannot be retrograde", house, promise.starLord())
+                        .isFalse();
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("a retrograde star planet still raises the caveat — the fix must not silence the real rule")
+    void aRetrogradeStarPlanetIsStillACaveat() {
+        // The guard against over-correcting: Mercury through Saturn retrograde is
+        // precisely what KP's weakening rule describes, and it must survive.
+        for (Graha planet : List.of(
+                Graha.MERCURY, Graha.VENUS, Graha.MARS, Graha.JUPITER, Graha.SATURN)) {
+            NatalChart retro = prototypeChart(Set.of(planet));
+            SignificatorTable table = SignificatorTable.of(retro);
+            boolean sawIt = false;
+            for (int house = 1; house <= 12; house++) {
+                HousePromise promise = evaluator.evaluateHouse(retro, table, house, false);
+                if (promise.cuspSubLord() == planet) {
+                    assertThat(promise.cuspSubLordRetrograde())
+                            .as("%s retrograde as cusp sub lord of house %d", planet, house)
+                            .isTrue();
+                    sawIt = true;
+                }
+                if (promise.starLord() == planet) {
+                    assertThat(promise.starLordRetrograde())
+                            .as("%s retrograde as star lord of house %d", planet, house)
+                            .isTrue();
+                    sawIt = true;
+                }
+            }
+            // Not every planet is a lord in this one chart; what matters is that
+            // wherever one IS, the caveat survives. Saturn is the star lord of
+            // house 1 by construction, so at least one planet must be seen.
+            if (planet == Graha.SATURN) {
+                assertThat(sawIt).as("Saturn is house 1's star lord by construction").isTrue();
+            }
+        }
     }
 
     // ------------------------------------------------- FR-010a sensitivity

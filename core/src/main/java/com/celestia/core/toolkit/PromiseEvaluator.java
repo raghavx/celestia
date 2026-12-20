@@ -97,9 +97,9 @@ public final class PromiseEvaluator {
         return new HousePromise(
                 house,
                 csl,
-                chart.position(csl).retrograde(),
+                weakensOrDelays(chart, csl),
                 starLord,
-                chart.position(starLord).retrograde(),
+                weakensOrDelays(chart, starLord),
                 connected,
                 hits,
                 sensitivity);
@@ -109,6 +109,31 @@ public final class PromiseEvaluator {
      * The houses {@code csl} reaches through its star lord — those the star lord
      * occupies ({@link Step#STAR_OF_OCCUPANT}) or owns ({@link Step#STAR_OF_OWNER}).
      */
+    /**
+     * Whether this graha being retrograde weakens or delays the result
+     * (SPEC-010 FR-004; {@code agent-tools.md} obligation 4).
+     *
+     * <p><b>Not simply {@code position.retrograde()}, and the difference is a
+     * defect this cost us.</b> That method is the sign of the body's speed, which
+     * is a physical fact; KP's weakening rule is about retrogradation as an
+     * <em>event</em>, which only the five star planets have.
+     *
+     * <p>Rahu and Ketu regress continuously — about 0.0529° a day, at every
+     * instant — so passing their raw flag through fired the caveat on every chart
+     * in which a node was a cusp sub lord or a star lord. That is roughly two
+     * houses in five, and readings said "Rahu is retrograde, which weakens and
+     * delays the matter" as though it were something about that chart. It is a
+     * fact about the solar system.
+     *
+     * <p>The Sun and Moon never retrograde at all, so they are excluded for a
+     * different reason: a chart claiming otherwise is corrupt, and a reply must
+     * not qualify a promise on the strength of an impossibility a reader could
+     * never distinguish from a real one.
+     */
+    private static boolean weakensOrDelays(NatalChart chart, Graha graha) {
+        return graha.retrogradationIsAnEvent() && chart.position(graha).retrograde();
+    }
+
     private static Set<Integer> connectedHouses(SignificatorTable significators, Graha csl) {
         Set<Integer> connected = new TreeSet<>();
         significators.grahaSignificators(csl).houses().forEach((house, steps) -> {
